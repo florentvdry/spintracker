@@ -342,7 +342,14 @@ struct Session {
     room: String,
     tournaments: i64,
     hands: i64,
+    /// The result in euros.
     profit: f64,
+    /// The chips the hero won over the session (`net_profit`).
+    net_won: f64,
+    /// What those chips were worth in expectation (`net_won_adjusted`).
+    chip_ev: f64,
+    /// What the session's chip EV is worth in euros.
+    ev_profit: f64,
 }
 
 struct SessionHand {
@@ -351,6 +358,8 @@ struct SessionHand {
     game_id: String,
     figures: TournamentFigures,
     hand_profit: f64,
+    /// The hand's chip EV (`net_won_adjusted`).
+    chip_ev: f64,
 }
 
 fn parse_date_time(raw: &str) -> Option<NaiveDateTime> {
@@ -367,7 +376,8 @@ fn sessions(conn: &Connection, q: &StatsQuery) -> Result<Vec<Session>> {
     let scope = scope(hero.as_deref(), non_empty(&q.date_from), non_empty(&q.date_to), q.buy_in, false, &[]);
 
     let sql = format!(
-        "SELECT h.date_time, h.room, h.game_id, h.buy_in, h.prize_pool, ph.net_profit, h.player_count, h.multiplier, h.position
+        "SELECT h.date_time, h.room, h.game_id, h.buy_in, h.prize_pool, ph.net_profit, ph.net_won_adjusted,
+                h.player_count, h.multiplier, h.position
          FROM {}
          {}
          {}
@@ -383,15 +393,16 @@ fn sessions(conn: &Connection, q: &StatsQuery) -> Result<Vec<Session>> {
             r.get::<_, Option<f64>>(3)?.unwrap_or(0.0),
             r.get::<_, Option<f64>>(4)?.unwrap_or(0.0),
             r.get::<_, Option<f64>>(5)?.unwrap_or(0.0),
-            r.get::<_, Option<i32>>(6)?.unwrap_or(3),
-            r.get::<_, Option<i32>>(7)?.unwrap_or(0),
+            r.get::<_, Option<f64>>(6)?.unwrap_or(0.0),
+            r.get::<_, Option<i32>>(7)?.unwrap_or(3),
             r.get::<_, Option<i32>>(8)?.unwrap_or(0),
+            r.get::<_, Option<i32>>(9)?.unwrap_or(0),
         ))
     })?;
 
     let mut hands = Vec::new();
     for row in rows {
-        let (date, room, game_id, buy_in, prize_pool, hand_profit, pc, multiplier, position) = row?;
+        let (date, room, game_id, buy_in, prize_pool, hand_profit, chip_ev, pc, multiplier, position) = row?;
         let Some(time) = parse_date_time(&date) else { continue };
         let room_kind = Room::from_name(&room);
         hands.push(SessionHand {
@@ -399,6 +410,7 @@ fn sessions(conn: &Connection, q: &StatsQuery) -> Result<Vec<Session>> {
             room,
             game_id,
             hand_profit,
+            chip_ev,
             figures: TournamentFigures {
                 room: room_kind,
                 buy_in,
@@ -452,23 +464,38 @@ fn session_of(hands: &[&SessionHand]) -> Session {
         by_game.get_mut(h.game_id.as_str()).expect("just inserted").push(h);
     }
 
-    let profit = order
-        .iter()
-        .map(|game| {
-            let hands = &by_game[game];
-            let first = hands[0].figures;
-            TournamentFigures {
-                multiplier: hands.iter().map(|h| h.figures.multiplier).max().unwrap_or(0),
-                position: hands.iter().map(|h| h.figures.position).max().unwrap_or(0),
-                lowest_player_count: hands.iter().map(|h| h.figures.lowest_player_count).min().unwrap_or(3),
-                chip_profit: hands.iter().map(|h| h.hand_profit).sum(),
-                ..first
-            }
-            .euro_profit()
-        })
-        .sum();
+    let mut profit = 0.0;
+    let mut ev_profit = 0.0;
+    let mut chip_ev = 0.0;
+    for game in &order {
+        let hands = &by_game[game];
+        let first = hands[0].figures;
+        let game_chip_ev: f64 = hands.iter().map(|h| h.chip_ev).sum();
+        let figures = TournamentFigures {
+            multiplier: hands.iter().map(|h| h.figures.multiplier).max().unwrap_or(0),
+            position: hands.iter().map(|h| h.figures.position).max().unwrap_or(0),
+            lowest_player_count: hands.iter().map(|h| h.figures.lowest_player_count).min().unwrap_or(3),
+            chip_profit: hands.iter().map(|h| h.hand_profit).sum(),
+            ..first
+        };
+        profit += figures.euro_profit();
+        // The same math the dashboard uses: the chip EV of the tournament prices its places.
+        ev_profit += figures.expected_euro_profit(game_chip_ev);
+        chip_ev += game_chip_ev;
+    }
+    let net_won: f64 = hands.iter().map(|h| h.hand_profit).sum();
 
-    Session { start, end, room: hands[0].room.clone(), tournaments: order.len() as i64, hands: hands.len() as i64, profit }
+    Session {
+        start,
+        end,
+        room: hands[0].room.clone(),
+        tournaments: order.len() as i64,
+        hands: hands.len() as i64,
+        profit,
+        net_won,
+        chip_ev,
+        ev_profit,
+    }
 }
 
 pub fn session_history(conn: &Connection, limit: usize, q: &StatsQuery) -> Result<Vec<Value>> {
@@ -484,6 +511,9 @@ pub fn session_history(conn: &Connection, limit: usize, q: &StatsQuery) -> Resul
                 "tournaments": s.tournaments,
                 "hands_played": s.hands,
                 "profit": s.profit,
+                "chip_ev": s.chip_ev,
+                "net_won": s.net_won,
+                "ev_profit": round_to(s.ev_profit, 2),
                 "session_date": format(s.start),
                 "session_end": format(s.end),
             })
@@ -601,6 +631,7 @@ pub fn dashboard_stats(conn: &Connection, q: &StatsQuery) -> Result<Value> {
                 time,
                 game_id: game_id.unwrap_or_default(),
                 hand_profit,
+                chip_ev: net_won_adjusted.unwrap_or(0.0),
                 figures: TournamentFigures {
                     room: Room::from_name(&room),
                     buy_in,

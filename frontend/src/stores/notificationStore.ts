@@ -34,10 +34,22 @@ interface NotificationState {
   removeHistoryItem: (id: number) => void
   clearHistory: () => void
   clearAll: () => void
+  addToHistory: (notification: Partial<Notification> & { message: string }) => number
 }
 
 const timers = new Map<number, ReturnType<typeof setTimeout>>()
 let lastId = 0
+
+/** Monotonic ids: Date.now() alone collides for notifications in the same ms. */
+function nextId(): number {
+  const id = Math.max(Date.now(), lastId + 1)
+  lastId = id
+  return id
+}
+
+function asHistoryItem(notification: Notification): HistoryItem {
+  return { ...notification, read: false, timestamp: new Date().toISOString() }
+}
 
 export const useNotificationStore = create<NotificationState>()(
   persist(
@@ -46,25 +58,28 @@ export const useNotificationStore = create<NotificationState>()(
       history: [],
 
       addNotification: (notification) => {
-        // Monotonic ids: Date.now() alone collides for notifications in the same ms.
-        const id = Math.max(Date.now(), lastId + 1)
-        lastId = id
-        const created: Notification = { type: 'info', duration: DEFAULT_DURATION, ...notification, id }
+        const created: Notification = { type: 'info', duration: DEFAULT_DURATION, ...notification, id: nextId() }
 
         set((state) => ({
           notifications: [...state.notifications, created],
-          history: [{ ...created, read: false, timestamp: new Date().toISOString() }, ...state.history].slice(0, HISTORY_LIMIT),
+          history: [asHistoryItem(created), ...state.history].slice(0, HISTORY_LIMIT),
         }))
 
         if (created.duration > 0) {
           timers.set(
-            id,
+            created.id,
             setTimeout(() => {
-              get().removeNotification(id)
+              get().removeNotification(created.id)
             }, created.duration),
           )
         }
-        return id
+        return created.id
+      },
+
+      addToHistory: (notification) => {
+        const created: Notification = { type: 'info', duration: DEFAULT_DURATION, ...notification, id: nextId() }
+        set((state) => ({ history: [asHistoryItem(created), ...state.history].slice(0, HISTORY_LIMIT) }))
+        return created.id
       },
 
       success: (message, title) => get().addNotification({ type: 'success', message, title }),

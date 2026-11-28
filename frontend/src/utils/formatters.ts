@@ -24,6 +24,20 @@ export function formatProfit(value: Nullable<number>, currency = '€'): string 
   return `${sign}${value.toFixed(2)}${currency}`
 }
 
+/** A number with its sign, for the figures that can go up or down. */
+export function formatSignedNumber(
+  value: Nullable<number>,
+  options: { locale?: string; decimals?: number } = {},
+): string {
+  if (value === null || value === undefined) return '—'
+  const { locale = 'fr-FR', decimals = 0 } = options
+  const formatted = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(value)
+  return value >= 0 ? `+${formatted}` : formatted
+}
+
 export function formatPercent(value: Nullable<number>, decimals = 1): string {
   if (value === null || value === undefined) return '—'
   return `${value.toFixed(decimals)}%`
@@ -51,6 +65,12 @@ export function formatDate(
   } catch {
     return dateStr
   }
+}
+
+/** The hour and the minute of a timestamp. */
+export function formatTime(dateStr: Nullable<string>, locale = 'fr-FR'): string {
+  if (!dateStr) return '—'
+  return new Date(dateStr).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
 }
 
 const SUIT_SYMBOLS: Record<string, string> = { s: '♠', h: '♥', d: '♦', c: '♣' }

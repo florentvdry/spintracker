@@ -45,6 +45,22 @@ fn same(a: &Value, b: &Value) -> bool {
     }
 }
 
+/// The session history carries fields the former backend did not have (`chip_ev`, `net_won`,
+/// `ev_profit`): drop them before comparing against the golden capture, the way the dashboard
+/// route drops the fields it added after the former backend.
+fn without_recap_fields(body: Value) -> Value {
+    let mut body = body;
+    if let Some(data) = body.get_mut("data").and_then(|d| d.as_array_mut()) {
+        for row in data {
+            let row = row.as_object_mut().unwrap();
+            for added in ["chip_ev", "net_won", "ev_profit"] {
+                row.remove(added);
+            }
+        }
+    }
+    body
+}
+
 #[test]
 fn get_routes_read_their_query_string() {
     let b = backend();
@@ -63,7 +79,10 @@ fn get_routes_read_their_query_string() {
     assert!(same(&dashboard, &expected));
 
     assert!(same(&b.handle("GET", "/db/buyins", None).body, &golden("buyins.json")));
-    assert!(same(&b.handle("GET", "/db/session-history?limit=50", None).body, &golden("sessions_default.json")));
+    assert!(same(
+        &without_recap_fields(b.handle("GET", "/db/session-history?limit=50", None).body),
+        &golden("sessions_default.json"),
+    ));
     assert!(same(&b.handle("GET", "/db/opponents?heroName=jmenfouu&limit=5", None).body, &golden("opponents.json")));
     assert!(same(&b.handle("GET", "/db/tournaments?limit=5", None).body, &golden("tournaments_default.json")));
     assert!(same(
@@ -80,7 +99,7 @@ fn post_routes_read_their_body() {
     let tournaments = b.handle("POST", "/db/tournaments", Some(json!({"limit":5,"sortBy":"profit_desc","result":"won"})));
     assert!(same(&tournaments.body, &golden("tournaments_sorted.json")));
     let session = b.handle("POST", "/db/session-history", Some(json!({"limit":1,"heroName":"jmenfouu"})));
-    assert!(same(&session.body, &golden("sessions_limit1.json")));
+    assert!(same(&without_recap_fields(session.body), &golden("sessions_limit1.json")));
     let against = b.handle("POST", "/db/hands-against/bitos9233", Some(json!({"heroName":"jmenfouu","limit":3})));
     assert!(same(&against.body, &golden("hands_against.json")));
     let equity = b.handle("POST", "/equity", Some(json!({"heroCards":"Ah Kh","villainCards":"Qs Qd","board":"2h 7h 9c Js"})));
