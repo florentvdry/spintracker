@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use spintracker_core::models::ParsedHand;
-use spintracker_core::parsers::{get_parser, BetclicParser, HandParser, UnibetParser, WinamaxParser};
+use spintracker_core::parsers::{get_parser, BetclicParser, HandParser, IpokerParser, UnibetParser, WinamaxParser};
 
 fn sample_dir(room: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/exemple-data").join(room)
@@ -141,7 +141,12 @@ fn unibet_samples_match_expected_figures() {
 
 #[test]
 fn format_detection_picks_the_right_room() {
-    for (room, parser) in [("Betclic", "Betclic"), ("Winamax", "Winamax"), ("Unibet", "Unibet")] {
+    for (room, parser) in [
+        ("Betclic", "Betclic"),
+        ("Winamax", "Winamax"),
+        ("Unibet", "Unibet"),
+        ("iPoker", "iPoker"),
+    ] {
         let dir = sample_dir(room);
         let file = files_in(&dir, |n| n.starts_with(|c: char| c != 'e') && !n.contains("_summary") && !n.starts_with("TS"))
             .remove(0);
@@ -152,10 +157,11 @@ fn format_detection_picks_the_right_room() {
 
 #[test]
 fn parsed_hands_are_internally_consistent() {
-    let cases: [(&str, &dyn HandParser, fn(&str) -> bool); 3] = [
+    let cases: [(&str, &dyn HandParser, fn(&str) -> bool); 4] = [
         ("Betclic", &BetclicParser, |n| n != "excepted_result.txt"),
         ("Winamax", &WinamaxParser, |n| n != "expected_result.txt" && !n.contains("_summary")),
         ("Unibet", &UnibetParser, |n| n.starts_with('H')),
+        ("iPoker", &IpokerParser, |_| true),
     ];
     for (room, parser, keep) in cases {
         let hands = parse_all(parser, &files_in(&sample_dir(room), keep));
@@ -225,4 +231,37 @@ fn winamax_hand_has_the_expected_fields() {
     assert_eq!(position_of("CG_Boss2336"), "BB");
     let hero = hand.players.iter().find(|p| p.is_hero).unwrap();
     assert_eq!((hero.name.as_str(), hero.cards.as_str()), ("Nelfrot-YT", "5d 7d"));
+}
+
+#[test]
+fn ipoker_hand_has_the_expected_fields() {
+    let content = read_text(&sample_dir("iPoker").join("twister_hand.txt"));
+    let hand = IpokerParser.parse_file(&content).hands.remove(0);
+
+    assert_eq!(hand.room.as_deref(), Some("iPoker"));
+    assert_eq!(hand.hand_id.as_deref(), Some("9178858768"));
+    assert_eq!(hand.game_id.as_deref(), Some("1218544660"));
+    assert_eq!(hand.date_time.as_deref(), Some("2026-11-24 19:36:38"));
+    assert_eq!((hand.buy_in, hand.rake_per_player), (2.0, Some(0.14)), "€1.86 + €0.14");
+    assert_eq!(hand.blinds.as_deref(), Some("10/20"));
+    assert_eq!(hand.total_pot, 1020.0);
+    assert_eq!(hand.player_count, 3);
+    assert!(hand.went_to_showdown);
+    assert_eq!(hand.all_in_street.as_deref(), Some("PREFLOP"));
+    assert_eq!(hand.flop.as_deref(), Some("9d 9c 5c"));
+    assert_eq!(hand.turn.as_deref(), Some("7h"));
+    assert_eq!(hand.river.as_deref(), Some("Ah"));
+
+    let hero = hand.players.iter().find(|p| p.is_hero).unwrap();
+    assert_eq!((hero.name.as_str(), hero.position.as_str()), ("Hero", "SB"));
+    assert_eq!(hero.cards.as_str(), "Qc As");
+    assert_eq!((hero.investment, hero.chips_won, hero.net_profit), (500.0, 1020.0, 520.0));
+
+    let p3 = hand.players.iter().find(|p| p.name == "P3").unwrap();
+    assert_eq!((p3.position.as_str(), p3.investment, p3.net_profit), ("BB", 500.0, -500.0));
+    assert!(p3.is_all_in);
+
+    let p1 = hand.players.iter().find(|p| p.name == "P1").unwrap();
+    assert_eq!((p1.position.as_str(), p1.investment, p1.net_profit), ("BTN", 20.0, -20.0));
+    assert!(p1.folded);
 }

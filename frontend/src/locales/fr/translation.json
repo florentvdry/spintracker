@@ -733,6 +733,38 @@
       "description": "Application de suivi et d'analyse pour le poker Spin & Go - Développée par Nelfrot",
       "check_updates": "Vérifier les mises à jour"
     },
+    "streamer": {
+      "title": "Overlay streamer",
+      "subtitle": "Statistiques affichées sur l'overlay OBS pendant le direct",
+      "statsTitle": "Statistiques à afficher",
+      "statsHelp": "Choisissez les chiffres que les spectateurs voient sur l'overlay.",
+      "rangeTitle": "Période",
+      "rangeHelp": "La période sur laquelle l'overlay calcule les statistiques.",
+      "range": {
+        "session": "Session en cours",
+        "month": "Ce mois-ci",
+        "all": "Tout l'historique"
+      },
+      "refresh": "Rafraîchir toutes les",
+      "refreshMs": "ms",
+      "openOverlay": "Ouvrir l'overlay",
+      "openOverlayDesc": "Ouvrir la page HTML locale affichée par OBS.",
+      "saved": "Réglages de l'overlay enregistrés",
+      "stat": {
+        "net_won": "Net gagné",
+        "cev": "CEV",
+        "games": "Tournois",
+        "ev_profit": "Profit EV",
+        "hands": "Mains jouées"
+      }
+    },
+    "categories": {
+      "general": "Général",
+      "database": "Base de données",
+      "server": "Serveur",
+      "streamer": "Overlay streamer",
+      "about": "À propos"
+    },
     "maintenance": {
       "title": "Maintenance & Support",
       "logs": {
@@ -853,6 +885,7 @@
     "timeline": "Chronologie",
     "current_action": "Action actuelle",
     "empty_title": "Sélectionnez une main pour lancer le replayer",
+    "all_in_ev": "EV du all-in {{value}}",
     "empty_text": "Les pseudos, stacks et actions restent visibles sur desktop, tablette et mobile.",
     "folded": "Couchés",
     "display_mode": "Mode d'affichage",
@@ -981,6 +1014,16 @@
     "hint": "Après une mise à jour, la base peut être migrée ou ses statistiques recalculées. Cela peut prendre quelques minutes sur un gros historique et n'arrive qu'une fois.",
     "statistics": "Mise à jour des statistiques : {{done}} / {{total}} ({{percent}}%)",
     "failed_title": "Impossible d'ouvrir la base de données"
+  },
+  "onboarding": {
+    "title": "Accueil",
+    "subtitle": "Surveillons vos dossiers d'historique de mains",
+    "detecting": "Détection de vos dossiers d'historique…",
+    "room": "Salle",
+    "path": "Chemin",
+    "select_all": "Tout sélectionner",
+    "finish": "Terminer",
+    "note": "Sélectionnez les salles dont SpinTracker doit importer l'historique automatiquement. Vous pourrez modifier ce choix plus tard dans les Réglages."
   },
   "ranges": {
     "tabs": {

@@ -1,0 +1,22 @@
+GAME #9178858768 Version:26.7.1.25 Uncalled:Y Texas Hold'em NL  Tournament 2026-11-24 19:36:38/GMT
+Table Info: Size: 3, Blinds: 10/20
+Table Twister 2€, 1218544661, 1218544660 (Tournament: Twister 2€ Buy-In: €1.86 + €0.14)
+Seat 3: P1 (€500.00 in chips)  DEALER
+Seat 6: Hero (€500.00 in chips)
+Seat 10: P3 (€500.00 in chips)
+Hero: Post SB €10.00
+P3: Post BB €20.00
+*** HOLE CARDS ***
+Dealt to Hero [CQ SA]
+P1: Call €20.00
+Hero: Raise (NF) €500.00
+P3: Allin €480.00
+P1: Fold
+*** FLOP *** [D9 C9 C5]
+*** TURN *** [H7]
+*** RIVER *** [HA]
+*** SUMMARY ***
+Total pot €1,020.00 Rake €0.00
+Hero: Shows [CQ SA] Two Pair, Aces and Nines
+P3: Shows [C4 DA] Two Pair, Aces and Nines
+Hero: wins €1,020.00

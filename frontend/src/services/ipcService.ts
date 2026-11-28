@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import type { ExportBucket, ExportFilter } from '@/utils/exportFilter'
+import type { HandEquities } from '@/utils/replayerEquity'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Json = any
@@ -126,6 +127,8 @@ export const ipcService = {
     backend('GET', `/db/hand/${enc(String(handId))}${query({ heroName })}`),
   getHandReplay: (handId: string | number, heroName: string | null = null) =>
     backend('GET', `/analysis/replayer/${enc(String(handId))}${query({ heroName })}`),
+  getHandEquities: (handId: string | number, heroName: string | null = null) =>
+    backend<HandEquities>('GET', `/analysis/replayer/${enc(String(handId))}/equities${query({ heroName })}`),
 
   // Players
   getPlayers: (options: Json = {}) => backend('POST', '/db/players', options),
@@ -187,6 +190,7 @@ export const ipcService = {
   importHandHistory: () => command<ApiResult>('import_hand_history'),
   getAutoImport: () => command<ApiResult>('auto_import_get'),
   setAutoImport: (enabled: boolean, folders: AutoImportFolder[]) => command<ApiResult>('auto_import_set', { enabled, folders }),
+  detectHistoryFolders: () => command<{ success: boolean; rooms: Array<{ room: string; path: string }> }>('detect_history_folders'),
   getHudCatalog: () => backend<{ stats: { section: string; label: string; id: string; fixedSeat: boolean; name?: string; ready?: boolean }[] }>('GET', '/hud/catalog'),
 
   // Custom stats (definitions are the JSON of views/CustomStats/customStatModel.ts)
@@ -203,6 +207,11 @@ export const ipcService = {
     const state = await command<Json | null>('hud_get_state')
     return state && state.success === false ? null : state
   },
+  /** The streamer overlay settings: which stats to show and over which range. */
+  getStreamerSettings: () => command<ApiResult>('streamer_settings_get'),
+  setStreamerSettings: (settings: Json) => command<ApiResult>('streamer_settings_set', { settings }),
+  /** Opens the streamer overlay window served from a local HTML page. */
+  openOverlay: () => command<ApiResult>('open_overlay'),
   setHudPanelRects: (rects: { x: number; y: number; width: number; height: number }[]) => command<ApiResult>('hud_set_panel_rects', { rects }),
   getHudTables: () => command<ApiResult>('hud_tables'),
   associateHudTable: (table: number, gameId: string) => command<ApiResult>('hud_associate', { table, gameId }),

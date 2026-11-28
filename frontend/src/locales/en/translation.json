@@ -679,6 +679,38 @@
       "description": "Spin & Go tracking and analysis application - Developed by Nelfrot",
       "check_updates": "Check for updates"
     },
+    "streamer": {
+      "title": "Streamer overlay",
+      "subtitle": "Statistics shown on the OBS overlay while live",
+      "statsTitle": "Stats to show",
+      "statsHelp": "Pick the figures viewers see on the overlay.",
+      "rangeTitle": "Range",
+      "rangeHelp": "The period the overlay computes the stats over.",
+      "range": {
+        "session": "Current session",
+        "month": "This month",
+        "all": "All time"
+      },
+      "refresh": "Refresh every",
+      "refreshMs": "ms",
+      "openOverlay": "Open overlay",
+      "openOverlayDesc": "Open the local HTML page shown by OBS.",
+      "saved": "Overlay settings saved",
+      "stat": {
+        "net_won": "Net won",
+        "cev": "CEV",
+        "games": "Tournaments",
+        "ev_profit": "EV profit",
+        "hands": "Hands played"
+      }
+    },
+    "categories": {
+      "general": "General",
+      "database": "Database",
+      "server": "Server",
+      "streamer": "Streamer overlay",
+      "about": "About"
+    },
     "maintenance": {
       "title": "Maintenance & Support",
       "logs": {
@@ -853,6 +885,7 @@
     "timeline": "Timeline",
     "current_action": "Current action",
     "empty_title": "Select a hand to start the replayer",
+    "all_in_ev": "All-in EV {{value}}",
     "empty_text": "Names, stacks and actions stay visible on desktop, tablet and mobile.",
     "folded": "Folded",
     "display_mode": "Display mode",
@@ -981,6 +1014,16 @@
     "hint": "After an update, the database may be upgraded or its statistics recomputed. This can take a few minutes on a large history and only happens once.",
     "statistics": "Updating statistics: {{done}} / {{total}} ({{percent}}%)",
     "failed_title": "The database could not be opened"
+  },
+  "onboarding": {
+    "title": "Onboarding",
+    "subtitle": "Let's watch your hand-history folders",
+    "detecting": "Detecting your hand-history folders…",
+    "room": "Room",
+    "path": "Path",
+    "select_all": "Select all",
+    "finish": "Finish",
+    "note": "Select the rooms whose hand histories SpinTracker should import automatically. You can change this later in Settings."
   },
   "ranges": {
     "tabs": {

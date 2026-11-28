@@ -27,6 +27,7 @@ pub type Summaries = HashMap<String, TournamentSummary>;
 pub enum SummaryKind {
     Winamax,
     Unibet,
+    Ipoker,
 }
 
 impl SummaryKind {
@@ -35,6 +36,7 @@ impl SummaryKind {
         match self {
             SummaryKind::Winamax => lower.ends_with("_summary.txt"),
             SummaryKind::Unibet => lower.starts_with("ts") && lower.ends_with(".txt"),
+            SummaryKind::Ipoker => is_poker_tracker_summary_name(name),
         }
     }
 
@@ -42,6 +44,7 @@ impl SummaryKind {
         match self {
             SummaryKind::Winamax => parse_winamax(text),
             SummaryKind::Unibet => parse_unibet(text),
+            SummaryKind::Ipoker => parse_poker_tracker(text),
         }
     }
 }
@@ -147,7 +150,9 @@ pub fn load_for_file(imported_file: &Path, kind: SummaryKind) -> Summaries {
 
 /// Which room's summary a file name denotes, if it is a summary file at all.
 pub fn summary_kind_of(file_name: &str) -> Option<SummaryKind> {
-    [SummaryKind::Winamax, SummaryKind::Unibet].into_iter().find(|k| k.matches_file_name(file_name))
+    [SummaryKind::Winamax, SummaryKind::Unibet, SummaryKind::Ipoker]
+        .into_iter()
+        .find(|k| k.matches_file_name(file_name))
 }
 
 /// Tournament id carried by a hand-history or summary file name of `kind`.
@@ -155,6 +160,7 @@ pub fn tournament_id_from_file_name(file_name: &str, kind: SummaryKind) -> Optio
     let pattern = match kind {
         SummaryKind::Winamax => regex!(r"\((?<id>\d+)\)"),
         SummaryKind::Unibet => regex!(r"\sT(?<id>\d+)\s"),
+        SummaryKind::Ipoker => regex!(r"(?i)^T#(?<id>[\w-]+)"),
     };
     pattern.captures(file_name).map(|c| c["id"].to_string())
 }
