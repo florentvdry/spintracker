@@ -6,10 +6,12 @@
 use crate::models::{ParseResult, ParsedHand};
 
 pub mod betclic;
+pub mod ipoker;
 pub mod unibet;
 pub mod winamax;
 
 pub use betclic::BetclicParser;
+pub use ipoker::IpokerParser;
 pub use unibet::UnibetParser;
 pub use winamax::WinamaxParser;
 
@@ -21,12 +23,23 @@ pub trait HandParser: Sync {
     fn hand_separator_for(&self, _content: &str) -> &'static str {
         self.hand_separator()
     }
+    /// Splits `content` into raw hand blocks for parallel parsing.
+    fn split_blocks(&self, content: &str) -> Vec<String> {
+        split_hands_by_separator(content, self.hand_separator_for(content))
+    }
+    /// File-level metadata shared by every hand in `content` (e.g. an XML session header).
+    fn file_context(&self, _content: &str) -> Option<String> {
+        None
+    }
     fn detect_format(&self, content: &str) -> bool;
     fn parse_file(&self, content: &str) -> ParseResult;
     fn parse_hand(&self, hand_text: &str) -> Option<ParsedHand>;
+    fn parse_hand_with_context(&self, hand_text: &str, _context: Option<&str>) -> Option<ParsedHand> {
+        self.parse_hand(hand_text)
+    }
 }
 
-/// Returns the first parser that recognises `content` (Betclic, then Winamax, then Unibet).
+/// Returns the first parser that recognises `content` (Betclic, then Winamax, then Unibet, then iPoker).
 pub fn get_parser(content: &str) -> Option<&'static dyn HandParser> {
     all_parsers().iter().copied().find(|p| p.detect_format(content))
 }
@@ -36,7 +49,7 @@ pub fn get_parser_by_room(room: &str) -> Option<&'static dyn HandParser> {
 }
 
 fn all_parsers() -> &'static [&'static dyn HandParser] {
-    static PARSERS: [&dyn HandParser; 3] = [&BetclicParser, &WinamaxParser, &UnibetParser];
+    static PARSERS: [&dyn HandParser; 4] = [&BetclicParser, &WinamaxParser, &UnibetParser, &IpokerParser];
     &PARSERS
 }
 
@@ -98,6 +111,31 @@ pub(crate) fn split_before_marker<'a>(content: &'a str, marker: &str) -> Vec<&'a
         })
         .filter(|block| !block.is_empty())
         .collect()
+}
+
+/// Splits `content` into hand blocks, keeping each boundary line at the top of the block it
+/// opens. Blocks holding nothing but the separator are dropped.
+pub(crate) fn split_hands_by_separator(text: &str, separator: &str) -> Vec<String> {
+    let sep_trimmed = separator.trim();
+    let mut blocks = Vec::new();
+    let mut current = String::new();
+    for raw in text.split('\n') {
+        let line = raw.trim_end_matches('\r');
+        let trimmed = line.trim();
+        if !trimmed.is_empty() && !sep_trimmed.is_empty() && trimmed.starts_with(separator) && !current.is_empty() {
+            blocks.push(std::mem::take(&mut current));
+        }
+        current.push_str(line);
+        current.push('\n');
+    }
+    if !current.is_empty() {
+        blocks.push(current);
+    }
+    blocks.retain(|b| {
+        let t = b.trim();
+        !t.is_empty() && t != sep_trimmed
+    });
+    blocks
 }
 
 /// Joins action lines the way the legacy text columns store them.

@@ -32,7 +32,7 @@ const SWEEP_INTERVAL: Duration = Duration::from_secs(30);
 const TICK: Duration = Duration::from_millis(250);
 
 /// Rooms whose files can be watched. Betclic only offers manual exports.
-const WATCHABLE_ROOMS: [&str; 2] = ["Winamax", "Unibet"];
+const WATCHABLE_ROOMS: [&str; 3] = ["Winamax", "Unibet", "iPoker"];
 
 /// Where Unibet writes its automatic exports, relative to the Documents folder.
 const UNIBET_EXPORT_FOLDER: [&str; 4] = ["Unibet Poker", "History", "Exports", "Automatic"];

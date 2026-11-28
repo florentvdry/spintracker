@@ -15,9 +15,10 @@ use crate::repos::import_files::{self, ImportFileState};
 use crate::repos::players;
 use crate::{Error, Result};
 
-/// Marker opening the summary section that ends every Winamax and Unibet hand.
+/// Marker opening the summary section that ends every Winamax, Unibet and iPoker hand.
 const WINAMAX_SUMMARY_MARKER: &str = "*** summary ***";
 const UNIBET_SUMMARY_MARKER: &str = "*** summary ***";
+const IPOKER_SUMMARY_MARKER: &str = "*** summary ***";
 
 /// Why a file is being imported.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,6 +46,7 @@ fn hand_is_complete(room: &str, block: &str, strict: bool) -> bool {
     let marker = match room {
         "Winamax" => WINAMAX_SUMMARY_MARKER,
         "Unibet" => UNIBET_SUMMARY_MARKER,
+        "iPoker" => IPOKER_SUMMARY_MARKER,
         _ => return false,
     };
     let has_summary = block.to_lowercase().contains(marker);
@@ -56,6 +58,7 @@ fn summary_kind(room: &str) -> Option<SummaryKind> {
     match room {
         "Winamax" => Some(SummaryKind::Winamax),
         "Unibet" => Some(SummaryKind::Unibet),
+        "iPoker" => Some(SummaryKind::Ipoker),
         _ => None,
     }
 }
@@ -187,7 +190,8 @@ impl Importer {
             };
             let detected_hero = (room == "Unibet").then(|| detect_hero_name(&text)).flatten();
             let cancel = AtomicBool::new(false);
-            let input = PipelineInput { parser, summaries: &summaries, detected_hero: detected_hero.as_deref(), cancel: &cancel, equity };
+            let file_context = parser.file_context(&text);
+            let input = PipelineInput { parser, summaries: &summaries, detected_hero: detected_hero.as_deref(), file_context: file_context.as_deref(), cancel: &cancel, equity };
             let run = self.run_pipeline(&mut conn, input, &blocks[start..], &mut |_| {});
             if let Some(e) = run.write_error {
                 return Err(e);
