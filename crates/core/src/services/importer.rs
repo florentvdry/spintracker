@@ -50,6 +50,7 @@ pub(super) struct PipelineInput<'a> {
     pub parser: &'static dyn HandParser,
     pub summaries: &'a Summaries,
     pub detected_hero: Option<&'a str>,
+    pub file_context: Option<&'a str>,
     /// Whether all-in equity may be computed. It is not while the user sits at a poker table: the
     /// hands then get their plain result and are completed once the tables are closed.
     pub equity: bool,
@@ -77,6 +78,7 @@ impl SummaryCache {
         let room = match kind {
             SummaryKind::Winamax => "Winamax",
             SummaryKind::Unibet => "Unibet",
+            SummaryKind::Ipoker => "iPoker",
         };
         self.by_folder.entry((folder, room)).or_insert_with(|| summaries::load_for_file(file, kind))
     }
@@ -102,9 +104,7 @@ impl Importer {
             return Ok(0);
         }
         let Some(parser) = get_parser(&sniff(&text)) else { return Ok(0) };
-        // The same split the import uses, so the count always equals what an import will find
-        // (counting separator lines alone is one short for Betclic, whose files open without one).
-        Ok(split_hands(&text, parser.hand_separator_for(&text)).len())
+        Ok(parser.split_blocks(&text).len())
     }
 
     /// Total number of hands in `paths`, counted in parallel; files that cannot be read count as 0.
@@ -181,6 +181,7 @@ impl Importer {
         let kind = match parser.room_name() {
             "Winamax" => Some(SummaryKind::Winamax),
             "Unibet" => Some(SummaryKind::Unibet),
+            "iPoker" => Some(SummaryKind::Ipoker),
             _ => None,
         };
         let batched = batch.is_some();
@@ -204,11 +205,19 @@ impl Importer {
         };
         // Unibet files never say which player is the hero: it is whoever is dealt cards most often.
         let detected_hero = (parser.room_name() == "Unibet").then(|| detect_hero_name(&text)).flatten();
+        let file_context = parser.file_context(&text);
 
-        let blocks = split_hands(&text, parser.hand_separator_for(&text));
+        let blocks = parser.split_blocks(&text);
         let run = self.run_pipeline(
             &mut conn,
-            PipelineInput { parser, summaries, detected_hero: detected_hero.as_deref(), cancel, equity: true },
+            PipelineInput {
+                parser,
+                summaries,
+                detected_hero: detected_hero.as_deref(),
+                file_context: file_context.as_deref(),
+                cancel,
+                equity: true,
+            },
             &blocks,
             on_progress,
         );
@@ -256,7 +265,7 @@ impl Importer {
         blocks: &[String],
         on_progress: &mut impl FnMut(ImportProgress),
     ) -> PipelineRun {
-        let PipelineInput { parser, summaries, detected_hero, cancel, equity } = input;
+        let PipelineInput { parser, summaries, detected_hero, file_context, cancel, equity } = input;
         let total = blocks.len();
         let skipped = AtomicUsize::new(0);
         let abort = AtomicBool::new(false);
@@ -276,8 +285,10 @@ impl Importer {
                     if abort.load(Ordering::Relaxed) || cancel.load(Ordering::Relaxed) {
                         return;
                     }
-                    let processed: Vec<Option<ImportedHand>> =
-                        chunk.par_iter().map(|block| self.process_block(parser, block, summaries, detected_hero, equity)).collect();
+                    let processed: Vec<Option<ImportedHand>> = chunk
+                        .par_iter()
+                        .map(|block| self.process_block(parser, block, summaries, detected_hero, file_context, equity))
+                        .collect();
                     for item in processed {
                         match item {
                             Some(item) => {
@@ -368,10 +379,11 @@ impl Importer {
         block: &str,
         summaries: &Summaries,
         detected_hero: Option<&str>,
+        file_context: Option<&str>,
         equity: bool,
     ) -> Option<ImportedHand> {
         // A parser bug on one hand must not take the whole import down.
-        let mut hand = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| parser.parse_hand(block))) {
+        let mut hand = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| parser.parse_hand_with_context(block, file_context))) {
             Ok(hand) => hand?,
             Err(_) => {
                 log::warn!("[import] a hand made the {} parser panic; skipped", parser.room_name());
@@ -473,33 +485,11 @@ pub(super) fn sniff(text: &str) -> String {
     text.chars().take(SNIFF_CHARS).collect()
 }
 
-/// A line starting a hand: it equals or begins with the room's separator.
-fn is_hand_boundary(line: &str, separator: &str) -> bool {
-    let trimmed = line.trim();
-    !trimmed.is_empty() && !separator.trim().is_empty() && trimmed.starts_with(separator)
-}
-
 /// Splits a file into hand blocks. The boundary line stays at the top of the block it opens (the
 /// Winamax and Unibet headers are that line). Blocks holding nothing but the separator are dropped.
+#[cfg_attr(not(test), allow(dead_code))]
 pub(super) fn split_hands(text: &str, separator: &str) -> Vec<String> {
-    let mut blocks = Vec::new();
-    let mut current = String::new();
-    for raw in text.split('\n') {
-        let line = raw.trim_end_matches('\r');
-        if is_hand_boundary(line, separator) && !current.is_empty() {
-            blocks.push(std::mem::take(&mut current));
-        }
-        current.push_str(line);
-        current.push('\n');
-    }
-    if !current.is_empty() {
-        blocks.push(current);
-    }
-    blocks.retain(|b| {
-        let t = b.trim();
-        !t.is_empty() && t != separator.trim()
-    });
-    blocks
+    crate::parsers::split_hands_by_separator(text, separator)
 }
 
 /// Reads a text file, honouring a UTF-8 or UTF-16 byte-order mark; invalid bytes are replaced.
