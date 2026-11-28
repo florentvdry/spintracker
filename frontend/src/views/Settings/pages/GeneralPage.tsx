@@ -1,5 +1,6 @@
 import { Globe, Percent } from 'lucide-react'
-import { useState, useTranslation } from 'react-i18next'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import clsx from 'clsx'
 import { setLanguage } from '@/i18n'
 import Card from '@/components/ui/Card'

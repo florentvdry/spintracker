@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Database, Info, LayoutDashboard, Monitor, Percent, Settings, Sliders, Tv } from 'lucide-react'
+import { Database, Info, LayoutDashboard, Monitor, Settings, Sliders, Tv } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import clsx from 'clsx'
 import { useLocation, useNavigate } from 'react-router-dom'
