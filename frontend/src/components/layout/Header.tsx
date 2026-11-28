@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import clsx from 'clsx'
 import { Bell, Check, ChevronDown, Hash, RefreshCw, Search, Trash2, Trophy, Upload, Users, X } from 'lucide-react'
 import RoomLogo from '@/components/common/RoomLogo'
+import ImportRecapDialog from '@/components/ui/ImportRecapDialog'
 import AutoImportIndicator from './AutoImportIndicator'
 import HudSwitch from './HudSwitch'
 import TopNav from './TopNav'
@@ -13,15 +14,11 @@ import { useFilterStore, type DateRange } from '@/stores/filterStore'
 import { useNotificationStore } from '@/stores/notificationStore'
 import { useProgressStore } from '@/stores/progressStore'
 import { useUpdateStore } from '@/stores/updateStore'
-import { formatCurrency, formatDate } from '@/utils/formatters'
+import { formatCurrency, formatDate, formatTime } from '@/utils/formatters'
+import { buildRecap, readImportOutcome, readSessionRows, type ImportRecap } from '@/utils/importRecap'
 
 const RECENT_SESSIONS_SHOWN = 5
 const PLAYER_LIST_LIMIT = 500
-
-function formatTime(dateStr: string | null | undefined): string {
-  if (!dateStr) return '—'
-  return new Date(dateStr).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-}
 
 function Dot() {
   return <div className="w-2 h-2 rounded-full bg-primary-500" />
@@ -31,6 +28,7 @@ export default function Header() {
   const { t } = useTranslation()
   // The HUD page has nothing to filter: its figures come from every hand of the opponents.
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const hideFilters = pathname === '/hud' || pathname === '/settings'
   const app = useAppStore()
   const filters = useFilterStore()
@@ -46,6 +44,7 @@ export default function Header() {
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [customFrom, setCustomFrom] = useState(filters.customDateFrom ?? '')
   const [customTo, setCustomTo] = useState(filters.customDateTo ?? '')
+  const [recap, setRecap] = useState<ImportRecap | null>(null)
 
   const unreadCount = notifications.history.filter((n) => !n.read).length
 
@@ -92,6 +91,10 @@ export default function Header() {
   })()
 
   const handleImport = async () => {
+    // The sessions as they are now: the recap tells what the import changed by comparing them
+    // with the sessions it finds afterwards.
+    const before = readSessionRows(app.sessions)
+
     const unsubscribe = ipcService.onImportProgress((p: ImportProgress) => {
       if (p.stage === 'counting') {
         progress.update({
@@ -111,7 +114,8 @@ export default function Header() {
     try {
       const result = await ipcService.importHandHistory()
       if (result.success) {
-        notifications.addNotification({
+        // The recap replaces the toast: the message stays in the bell history.
+        notifications.addToHistory({
           type: 'success',
           title: t('header.import_success'),
           message: t('header.import_stats', {
@@ -122,6 +126,7 @@ export default function Header() {
         })
         await app.refreshAll()
         await loadPlayers()
+        setRecap(buildRecap(before, readSessionRows(useAppStore.getState().sessions), readImportOutcome(result)))
       } else if (result.message !== 'Import cancelled') {
         notifications.addNotification({ type: 'error', title: t('header.import_error'), message: result.message ?? '' })
       }
@@ -417,6 +422,15 @@ export default function Header() {
           <AutoImportIndicator />
         </div>
       )}
+
+      <ImportRecapDialog
+        recap={recap}
+        onClose={() => setRecap(null)}
+        onViewHistory={() => {
+          setRecap(null)
+          navigate('/hands')
+        }}
+      />
     </>
   )
 }

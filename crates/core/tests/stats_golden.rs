@@ -136,12 +136,70 @@ fn dashboard_matches_the_former_backend() {
     );
 }
 
+/// The session rows without the fields added after the former backend: it has no counterpart for
+/// them, so the golden files keep describing what it produced.
+fn sessions_without_added_fields(rows: Vec<Value>) -> Value {
+    let mut rows = rows;
+    for row in &mut rows {
+        let row = row.as_object_mut().unwrap();
+        for added in ["chip_ev", "net_won", "ev_profit"] {
+            row.remove(added);
+        }
+    }
+    Value::Array(rows)
+}
+
 #[test]
 fn session_history_matches_the_former_backend() {
     let conn = database().conn().unwrap();
-    assert_same("sessions_default.json", Value::Array(stats::session_history(&conn, 50, &StatsQuery::default()).unwrap()));
+    let all = stats::session_history(&conn, 50, &StatsQuery::default()).unwrap();
+    assert_same("sessions_default.json", sessions_without_added_fields(all));
     let one = stats::session_history(&conn, 1, &StatsQuery { hero_name: Some("jmenfouu".into()), ..Default::default() }).unwrap();
-    assert_same("sessions_limit1.json", Value::Array(one));
+    assert_same("sessions_limit1.json", sessions_without_added_fields(one));
+}
+
+/// The recap of an import reads the chip EV, the chips won and the euro result of a session.
+#[test]
+fn session_rows_carry_the_figures_of_the_import_recap() {
+    let conn = database().conn().unwrap();
+    let rows = stats::session_history(&conn, 50, &StatsQuery::default()).unwrap();
+    assert!(!rows.is_empty(), "the samples hold sessions");
+
+    for row in &rows {
+        for field in ["chip_ev", "net_won", "ev_profit"] {
+            assert!(row.get(field).and_then(|v| v.as_f64()).is_some(), "{field} is missing from {row}");
+        }
+        assert!(row["net_won"].as_f64().unwrap().is_finite());
+        assert!(row["chip_ev"].as_f64().unwrap().is_finite());
+        assert!(row["ev_profit"].as_f64().unwrap().is_finite());
+    }
+
+    // The fields the import recap reads, and only them.
+    let mut fields: Vec<&str> = rows[0].as_object().unwrap().keys().map(String::as_str).collect();
+    fields.sort();
+    assert_eq!(
+        fields,
+        ["chip_ev", "ev_profit", "hands_played", "net_won", "profit", "room", "session_date", "session_end", "tournaments"]
+    );
+
+    // The chips won are the hero's `net_profit` over the session, the chip EV its `net_won_adjusted`.
+    let hero = stats::resolve_hero(&conn, None).unwrap().unwrap();
+    let expected: (f64, f64) = conn
+        .query_row(
+            "SELECT SUM(ph.net_profit), SUM(COALESCE(ph.net_won_adjusted, 0)) FROM player_hands ph
+             JOIN hands h ON h.id = ph.hand_id
+             WHERE h.player_count <= 3
+               AND ph.player_name IN (
+                   SELECT name FROM players WHERE name = ?1
+                   UNION SELECT p.name FROM players p JOIN aliases a ON p.alias_id = a.id WHERE a.name = ?1)",
+            [&hero],
+            |r| Ok((r.get::<_, Option<f64>>(0)?.unwrap_or(0.0), r.get::<_, Option<f64>>(1)?.unwrap_or(0.0))),
+        )
+        .unwrap();
+    let won: f64 = rows.iter().map(|r| r["net_won"].as_f64().unwrap()).sum();
+    let chip_ev: f64 = rows.iter().map(|r| r["chip_ev"].as_f64().unwrap()).sum();
+    assert!((won - expected.0).abs() < 0.01, "net won {won} != {:?}", expected.0);
+    assert!((chip_ev - expected.1).abs() < 0.01, "chip EV {chip_ev} != {:?}", expected.1);
 }
 
 #[test]

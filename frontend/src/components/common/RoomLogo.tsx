@@ -14,6 +14,12 @@ function findRoom(room: string) {
   return ROOMS.find((r) => r.match.some((m) => (m.length === 1 ? key === m : key.includes(m))))
 }
 
+/** The name of the room the app knows, or the raw name when it knows none. */
+export function roomName(room?: string | null): string {
+  if (!room) return ''
+  return findRoom(room)?.name ?? room
+}
+
 export default function RoomLogo({ room }: { room?: string | null }) {
   if (!room) return <div className="w-6 h-6" />
   const found = findRoom(room)
