@@ -156,6 +156,8 @@ pub(crate) struct TournamentFigures {
     /// Smallest table size the hero played (2 means the hero reached heads-up).
     pub(crate) lowest_player_count: i32,
     pub(crate) chip_profit: f64,
+    /// The rake the hero paid for this tournament, counted once.
+    pub(crate) rake: f64,
 }
 
 /// The rooms do not share their prize pool the same way, so the room is part of a result.
@@ -407,6 +409,7 @@ fn sessions(conn: &Connection, q: &StatsQuery) -> Result<Vec<Session>> {
                 position,
                 lowest_player_count: pc,
                 chip_profit: 0.0,
+                rake: 0.0,
             },
         });
     }
@@ -519,7 +522,7 @@ pub fn dashboard_stats(conn: &Connection, q: &StatsQuery) -> Result<Value> {
     // three-handed small and big blinds that need them.
     let mut stmt = conn.prepare(&format!(
         "SELECT date_time, room, game_id, buy_in, prize_pool, net_profit, player_count, multiplier, hand_position,
-                hero_pos, net_won_adjusted,
+                hero_pos, net_won_adjusted, rake_per_player,
                 CASE WHEN is_blind THEN
                     CASE
                         WHEN hero_pos = 'SB' AND COALESCE(btn_investment, 0) > COALESCE(ante, 0) THEN 'vs_BTN'
@@ -531,7 +534,7 @@ pub fn dashboard_stats(conn: &Connection, q: &StatsQuery) -> Result<Value> {
                 END AS situation
          FROM (
              SELECT h.date_time, h.room, h.game_id, h.buy_in, h.prize_pool, ph.net_profit, h.player_count, h.multiplier,
-                    h.position AS hand_position, ph.position AS hero_pos, ph.net_won_adjusted, h.ante, h.blinds,
+                    h.position AS hand_position, ph.position AS hero_pos, ph.net_won_adjusted, h.rake_per_player, h.ante, h.blinds,
                     (h.player_count = 3 AND ph.position IN ('SB', 'BB')) AS is_blind,
                     CASE WHEN h.player_count = 3 AND ph.position IN ('SB', 'BB') THEN
                         (SELECT MAX(COALESCE(p2.investment, 0)) FROM player_hands p2 WHERE p2.hand_id = h.id AND +p2.position = 'BTN') END AS btn_investment,
@@ -562,7 +565,8 @@ pub fn dashboard_stats(conn: &Connection, q: &StatsQuery) -> Result<Value> {
         let hand_position = r.get::<_, Option<i32>>(8)?.unwrap_or(0);
         let hero_position: Option<String> = r.get(9)?;
         let net_won_adjusted: Option<f64> = r.get(10)?;
-        let situation: Option<String> = r.get(11)?;
+        let rake_per_player: Option<f64> = r.get(11)?;
+        let situation: Option<String> = r.get(12)?;
 
         let lowest_player_count = player_count.unwrap_or(3);
         let tournament = games.entry(game_id.clone()).or_insert_with(|| TournamentFigures {
@@ -573,8 +577,10 @@ pub fn dashboard_stats(conn: &Connection, q: &StatsQuery) -> Result<Value> {
             position: hand_position,
             lowest_player_count,
             chip_profit: 0.0,
+            rake: 0.0,
         });
         tournament.chip_profit += hand_profit;
+        tournament.rake = rake_per_player.unwrap_or(0.0);
         tournament.multiplier = tournament.multiplier.max(multiplier);
         tournament.position = tournament.position.max(hand_position);
         tournament.lowest_player_count = tournament.lowest_player_count.min(lowest_player_count);
@@ -609,6 +615,7 @@ pub fn dashboard_stats(conn: &Connection, q: &StatsQuery) -> Result<Value> {
                     position: hand_position,
                     lowest_player_count,
                     chip_profit: 0.0,
+                    rake: 0.0,
                 },
                 room,
             });
@@ -619,6 +626,7 @@ pub fn dashboard_stats(conn: &Connection, q: &StatsQuery) -> Result<Value> {
     let mut unpriced_tournaments = 0;
     let mut total_profit_euro = 0.0;
     let mut total_ev_profit_euro = 0.0;
+    let mut total_rake = 0.0;
     let mut tournaments_by_room = [0usize; KNOWN_ROOMS.len()];
     for (game_id, figures) in &games {
         if figures.is_in_the_money() {
@@ -629,6 +637,7 @@ pub fn dashboard_stats(conn: &Connection, q: &StatsQuery) -> Result<Value> {
         }
         total_profit_euro += figures.euro_profit();
         total_ev_profit_euro += figures.expected_euro_profit(chip_ev_by_game.get(game_id).copied().unwrap_or(0.0));
+        total_rake += figures.rake;
         if let Some(index) = KNOWN_ROOMS.iter().position(|room| *room == figures.room) {
             tournaments_by_room[index] += 1;
         }
@@ -677,6 +686,7 @@ pub fn dashboard_stats(conn: &Connection, q: &StatsQuery) -> Result<Value> {
         "total_profit": total_profit_euro,
         "total_ev_profit": round_to(total_ev_profit_euro, 2),
         "luck_profit": round_to(total_profit_euro - total_ev_profit_euro, 2),
+        "total_rake": total_rake,
         "main_room": main_room,
         "total_ev": total_ev,
         "total_tournaments": total_tournaments,
@@ -791,6 +801,7 @@ pub fn winrate_chart(conn: &Connection, q: &ChartQuery) -> Result<Vec<Value>> {
                     multiplier: r.get::<_, Option<i32>>(10)?.unwrap_or(0),
                     position: r.get::<_, Option<i32>>(11)?.unwrap_or(0),
                     chip_profit: 0.0,
+                    rake: 0.0,
                 },
             })
         })?
@@ -906,9 +917,11 @@ pub fn multiplier_stats(conn: &Connection, q: &StatsQuery) -> Result<Vec<Multipl
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::db::migrations;
+    use rusqlite::Connection;
 
     fn figures(buy_in: f64, prize_pool: f64, multiplier: i32, position: i32, chips: f64, players: i32) -> TournamentFigures {
-        TournamentFigures { room: Room::Betclic, buy_in, prize_pool, multiplier, position, lowest_player_count: players, chip_profit: chips }
+        TournamentFigures { room: Room::Betclic, buy_in, prize_pool, multiplier, position, lowest_player_count: players, chip_profit: chips, rake: 0.0 }
     }
 
     fn in_room(room: Room, t: TournamentFigures) -> TournamentFigures {
@@ -1045,5 +1058,30 @@ mod tests {
         assert_eq!(round_to(0.125, 2), 0.12);
         assert_eq!(round_to(1.005, 2), 1.0);
         assert_eq!(round_to(85.954, 2), 85.95);
+    }
+
+    #[test]
+    fn dashboard_stats_exposes_total_rake_counted_once_per_tournament() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        migrations::run(&mut conn).unwrap();
+        conn.execute("INSERT INTO players (name) VALUES ('hero')", []).unwrap();
+        // Two hands of the same tournament, same rake: the rake must be counted once.
+        conn.execute(
+            "INSERT INTO hands (id, game_id, room, buy_in, prize_pool, multiplier, player_count, position, date_time, rake_per_player)
+             VALUES ('h1', 'g1', 'Betclic', 1.0, 10.0, 2, 2, 0, '2026-01-01 10:00:00', 0.50),
+                    ('h2', 'g1', 'Betclic', 1.0, 10.0, 2, 2, 0, '2026-01-01 10:01:00', 0.50)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO player_hands (hand_id, player_name, position, cards, net_profit, net_won_adjusted, investment)
+             VALUES ('h1', 'hero', 'BTN', 'AhKh', 0.0, NULL, 1.0),
+                    ('h2', 'hero', 'SB', 'AhKh', 0.0, NULL, 1.0)",
+            [],
+        )
+        .unwrap();
+        let stats = dashboard_stats(&conn, &StatsQuery { hero_name: Some("hero".into()), ..Default::default() }).unwrap();
+        let total_rake = stats["total_rake"].as_f64().unwrap();
+        assert!((total_rake - 0.50).abs() < 1e-9, "rake counted once per tournament, got {total_rake}");
     }
 }

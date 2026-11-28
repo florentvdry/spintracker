@@ -37,7 +37,7 @@ It is a free alternative to paid poker trackers for 3-max Spin & Go, Heads-Up an
 
 | | |
 |---|---|
-| 📊 **Dashboard** | Recent sessions, winrate chart and global statistics at a glance. |
+| 📊 **Dashboard** | Recent sessions, winrate chart and global statistics at a glance, with an optional rakeback refund shown on net won and net EV. |
 | 🗂️ **Hand & tournament history** | Browse every hand and tournament with filters by player, position, street, stakes and more. |
 | 📈 **Detailed statistics** | Stats by spot, stack depth and player profile, compared with a baseline to highlight your **leaks**. |
 | 🎬 **Interactive hand replayer** | Replay hands street by street, check equities, take notes on opponents. |

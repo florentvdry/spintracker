@@ -65,6 +65,11 @@ export default function Dashboard() {
   const totalProfit = stats.total_profit || 0
   const evProfit = stats.total_ev_profit || 0
   const luckProfit = stats.luck_profit || 0
+  const totalRake = stats.total_rake || 0
+  const rakeback = useAppStore((s) => s.rakeback)
+  const rakebackAmount = rakeback > 0 ? (totalRake * rakeback) / 100 : 0
+  const netWonPlusRakeback = totalProfit + rakebackAmount
+  const netEVPlusRakeback = evProfit + rakebackAmount
   const unpriced: number =stats.unpriced_tournaments || 0
   const maxAbsCev = Math.max(1, ...positionGroups.flatMap((g) => g.rows.map((r) => Math.abs(r.cev.value))))
 
@@ -93,6 +98,18 @@ export default function Dashboard() {
                   {t('dashboard.luck_gap')} <span className="font-mono">{formatProfit(luckProfit)}</span>
                 </span>
               </div>
+              {rakeback > 0 && (
+                <>
+                  <div className="mt-2 flex items-baseline gap-x-3 gap-y-1" title={t('dashboard.rakeback_hint')}>
+                    <span className="stat-label">{t('dashboard.net_won_rakeback')}</span>
+                    <span className="font-mono text-xl font-semibold">{formatProfit(netWonPlusRakeback)}</span>
+                  </div>
+                  <div className="mt-1 flex items-baseline gap-x-3 gap-y-1">
+                    <span className="stat-label">{t('dashboard.net_ev_rakeback')}</span>
+                    <span className="font-mono text-xl font-semibold">{formatProfit(netEVPlusRakeback)}</span>
+                  </div>
+                </>
+              )}
               {unpriced > 0 && <p className="mt-2 max-w-md text-xs text-gray-500">{t('dashboard.unpriced_note', { count: unpriced })}</p>}
             </div>
             <div className="flex gap-9">

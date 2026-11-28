@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const getDashboardStats = vi.fn()
 const getSessionHistory = vi.fn()
 const getBuyIns = vi.fn()
+const getRangeSettings = vi.fn()
 
 vi.mock('@/services/ipcService', () => ({
   ipcService: {
     getDashboardStats: (...args: unknown[]) => getDashboardStats(...args),
     getSessionHistory: (...args: unknown[]) => getSessionHistory(...args),
     getBuyIns: (...args: unknown[]) => getBuyIns(...args),
+    getRangeSettings: (...args: unknown[]) => getRangeSettings(...args),
   },
 }))
 
@@ -30,6 +32,7 @@ describe('appStore refresh', () => {
     useFilterStore.setState({ heroName: 'hero' })
     getBuyIns.mockResolvedValue({ success: true, data: [] })
     getDashboardStats.mockResolvedValue({ success: true, data: {} })
+    getRangeSettings.mockResolvedValue({ success: true, data: {} })
     getSessionHistory.mockResolvedValue({ success: true, data: [] })
   })
 

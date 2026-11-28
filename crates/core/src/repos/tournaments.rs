@@ -101,6 +101,7 @@ pub fn get_tournaments(conn: &Connection, q: &HandsQuery) -> Result<TournamentsR
                 position,
                 lowest_player_count: r.get::<_, Option<i32>>(8)?.unwrap_or(3),
                 chip_profit,
+                rake: 0.0,
             }
             .euro_profit();
             Ok(TournamentSummary {

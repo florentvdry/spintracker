@@ -657,7 +657,9 @@ pub fn settings(conn: &Connection) -> Res<Value> {
     let rule = setting(conn, "depth_rule")?.unwrap_or_else(|| "nearest".into());
     let cards: i64 = setting(conn, "new_cards_per_day")?.and_then(|s| s.parse().ok()).unwrap_or(20);
     let borderline = setting(conn, "prioritize_borderline")?.map_or(true, |s| s == "1");
-    Ok(json!({ "defaultStacks": stacks, "depthRule": rule, "newCardsPerDay": cards, "prioritizeBorderline": borderline }))
+    // The rakeback percentage the player gets back, 0 to 100. Defaults to 0 when unset.
+    let rakeback: f64 = setting(conn, "rakeback")?.and_then(|s| s.parse().ok()).unwrap_or(0.0);
+    Ok(json!({ "defaultStacks": stacks, "depthRule": rule, "newCardsPerDay": cards, "prioritizeBorderline": borderline, "rakeback": rakeback }))
 }
 
 fn put_setting(tx: &Transaction, key: &str, value: &str) -> Res<()> {
@@ -699,6 +701,12 @@ pub fn update_settings(conn: &mut Connection, patch: &Value) -> Res<Value> {
         match flag.as_bool() {
             Some(b) => put_setting(&tx, "prioritize_borderline", if b { "1" } else { "0" })?,
             None => return invalid("prioritizeBorderline is a boolean"),
+        }
+    }
+    if let Some(pct) = patch.get("rakeback") {
+        match pct.as_f64() {
+            Some(n) if n.is_finite() => put_setting(&tx, "rakeback", &n.clamp(0.0, 100.0).to_string())?,
+            Some(_) | None => return invalid("rakeback is a number between 0 and 100"),
         }
     }
     crate::services::range_adherence::invalidate(&tx)?;
@@ -849,6 +857,21 @@ mod tests {
         assert_eq!(updated["depthRule"], "below");
         assert!(matches!(update_settings(&mut conn, &json!({ "depthRule": "closest" })), Err(RangeError::Invalid(_))));
         assert!(matches!(update_settings(&mut conn, &json!({ "newCardsPerDay": -1 })), Err(RangeError::Invalid(_))));
+    }
+
+    #[test]
+    fn rakeback_is_clamped_to_zero_to_one_hundred() {
+        let mut conn = db();
+        assert_eq!(settings(&conn).unwrap()["rakeback"], 0.0);
+        let updated = update_settings(&mut conn, &json!({ "rakeback": 25 })).unwrap();
+        assert_eq!(updated["rakeback"], 25.0);
+        // Values outside the range are clamped, not rejected.
+        let updated = update_settings(&mut conn, &json!({ "rakeback": 150 })).unwrap();
+        assert_eq!(updated["rakeback"], 100.0);
+        let updated = update_settings(&mut conn, &json!({ "rakeback": -10 })).unwrap();
+        assert_eq!(updated["rakeback"], 0.0);
+        // Non-numeric values are rejected.
+        assert!(matches!(update_settings(&mut conn, &json!({ "rakeback": "high" })), Err(RangeError::Invalid(_))));
     }
 
     #[test]

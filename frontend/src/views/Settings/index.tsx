@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Database, Download, Edit2, FolderOpen, Globe, Loader, Plus, RefreshCw, Trash2, X } from 'lucide-react'
+import { Check, Database, Download, Edit2, FolderOpen, Globe, Loader, Percent, Plus, RefreshCw, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import clsx from 'clsx'
 import Card from '@/components/ui/Card'
@@ -53,6 +53,7 @@ export default function Settings() {
   const [newDbName, setNewDbName] = useState('')
   const [editingDbId, setEditingDbId] = useState<string | number | null>(null)
   const [editingDbName, setEditingDbName] = useState('')
+  const [rakeback, setRakeback] = useState<number | null>(null)
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false)
   const [dbToDelete, setDbToDelete] = useState<Json | null>(null)
 
@@ -83,9 +84,22 @@ export default function Settings() {
     void checkStatus()
     void loadDatabases()
     void ipcService.getAppVersion().then((v) => v && setAppVersion(v)).catch((e) => logError('Failed to load version:', e))
+    void ipcService.getRangeSettings().then((r) => {
+      if (r.success) setRakeback(Number(r.data?.rakeback ?? 0))
+    })
     const interval = setInterval(checkStatus, STATUS_POLL_MS)
     return () => clearInterval(interval)
   }, [checkStatus, loadDatabases])
+
+  const handleSaveRakeback = async () => {
+    if (rakeback === null) return
+    try {
+      const result = await ipcService.saveRangeSettings({ rakeback })
+      if (!result.success) reportError(result.message || t('settings.messages.error_unknown'))
+    } catch (error) {
+      reportError(errorMessage(error) || t('settings.messages.error_unknown'))
+    }
+  }
 
   const handleDeleteAll = async () => {
     setConfirmDeleteAll(false)
@@ -207,6 +221,21 @@ export default function Settings() {
           <div className="segmented">
             {languageButton('en', 'English')}
             {languageButton('fr', 'Français')}
+          </div>
+        </SettingRow>
+        <SettingRow icon={Percent} title={t('settings.rakeback.title')} description={t('settings.rakeback.desc')}>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              min={0}
+              max={100}
+              step={1}
+              value={rakeback ?? 0}
+              onChange={(e) => setRakeback(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
+              onBlur={() => void handleSaveRakeback()}
+              className="input w-20 font-mono text-right"
+            />
+            <span className="text-xs text-gray-500">%</span>
           </div>
         </SettingRow>
       </Card>

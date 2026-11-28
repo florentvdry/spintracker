@@ -24,6 +24,7 @@ interface AppState {
   /** Progress of the statistics update while the backend starts; null otherwise. */
   backfill: BackfillProgress | null
   dashboardStats: Json | null
+  rakeback: number
   sessions: Json[]
   availableBuyIns: number[]
   lastUpdate: number
@@ -41,6 +42,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   isInitialized: false,
   backfill: null,
   dashboardStats: null,
+  rakeback: 0,
   sessions: [],
   availableBuyIns: [],
   lastUpdate: 0,
@@ -98,16 +100,22 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     const { dateFrom, dateTo } = currentDateRange()
     try {
-      const result = await ipcService.getDashboardStats(heroName, dateFrom, dateTo, buyInParam(buyIn))
-      if (request === dashboardRequest && result.success) {
-        const stats = result.data ?? {}
+      const [statsResult, settingsResult] = await Promise.all([
+        ipcService.getDashboardStats(heroName, dateFrom, dateTo, buyInParam(buyIn)),
+        ipcService.getRangeSettings(),
+      ])
+      if (request === dashboardRequest && statsResult.success) {
+        const stats = statsResult.data ?? {}
+        const rakeback = Number((settingsResult.data as Json | undefined)?.rakeback ?? 0) || 0
         set({
           dashboardStats: {
             ...stats,
             total_profit: Number(stats.total_profit) || 0,
             total_hands: Number(stats.total_hands) || 0,
             total_ev: Number(stats.total_ev) || 0,
+            total_rake: Number(stats.total_rake) || 0,
           },
+          rakeback,
         })
       }
     } catch (err) {

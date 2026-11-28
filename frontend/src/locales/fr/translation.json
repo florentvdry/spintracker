@@ -407,7 +407,10 @@
       "month": "Ce mois",
       "all": "Tout",
       "session": "Session"
-    }
+    },
+    "rakeback_hint": "Net gagné et net EV incluant votre rakeback",
+    "net_won_rakeback": "Net gagné + rakeback",
+    "net_ev_rakeback": "Net EV + rakeback"
   },
   "hand_history": {
     "range_deviation": "Écart à ma range · {{count}}",
@@ -677,7 +680,11 @@
     "general": {
       "title": "Général",
       "language": "Langue",
-      "language_desc": "Choisissez votre langue préférée"
+      "language_desc": "Choisissez votre langue préférée",
+      "rakeback": {
+        "title": "Rakeback",
+        "desc": "Pourcentage du rake payé qui vous est remboursé"
+      }
     },
     "database": {
       "title": "Base de données",
