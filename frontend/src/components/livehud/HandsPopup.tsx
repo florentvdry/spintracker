@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import CardTile from '@/components/common/CardTile'
 import { actionLabel, formatBb, type FigureHand, type FigureHands, type HandsOf, type HandStreet } from '@/views/LiveHud/figureHands'
+import { displayPlayerName } from '@/utils/playerName'
 
 /** The list of hands behind a stat, in the table HUD: one block per hand, a line per street. */
 
@@ -105,7 +106,7 @@ export default function HandsPopup({ title, player, which, onWhich, state, onClo
     <div className="flex max-h-[inherit] w-[504px] max-w-full flex-col overflow-hidden rounded-lg border border-[#2f3646] bg-[#171b24] text-[#e6e9ef] shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
       <div className="flex shrink-0 items-center gap-2.5 border-b border-[#2f3646] px-3.5 py-3">
         <div className="min-w-0 truncate text-[15px] font-bold">
-          {title} <span className="font-normal text-[#aeb6c4]">· {player}</span>
+          {title} <span className="font-normal text-[#aeb6c4]">· {displayPlayerName(player)}</span>
         </div>
         <div className="shrink-0 text-xs text-[#aeb6c4]">{count}</div>
         <div className="ml-auto flex shrink-0 overflow-hidden rounded-md border border-[#2f3646] text-xs" role="group" aria-label={t('liveHud.hands.which')}>

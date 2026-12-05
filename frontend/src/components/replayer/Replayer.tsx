@@ -7,6 +7,7 @@ import { isRealAction, selectCurrentAction, selectDoneActions, selectTotalAction
 import PokerTable from './PokerTable'
 import RangeCheckCard from './RangeCheckCard'
 import './replayer.css'
+import { withoutRoomIds } from '@/utils/playerName'
 
 const SPEEDS = [
   { label: '0.5x', value: 2000 },
@@ -138,7 +139,7 @@ export default function Replayer() {
                   onClick={() => store.jumpToAction(index)}
                 >
                   <span className="action-street">{action.street || '-'}</span>
-                  <span className={clsx('action-description', ACTION_TYPE_COLOR[action.type] ?? 'text-gray-400')}>{action.description}</span>
+                  <span className={clsx('action-description', ACTION_TYPE_COLOR[action.type] ?? 'text-gray-400')}>{withoutRoomIds(action.description)}</span>
                   <span className="action-order">#{action.order}</span>
                 </button>
               ))}
@@ -150,7 +151,7 @@ export default function Replayer() {
       <footer className="control-panel">
         <div className="current-action">
           <span className="current-label">{t('replayer.current_action')}</span>
-          <strong>{currentAction && isRealAction(currentAction) ? currentAction.description : t('replayer.ready')}</strong>
+          <strong>{currentAction && isRealAction(currentAction) ? withoutRoomIds(currentAction.description) : t('replayer.ready')}</strong>
         </div>
 
         <div className="progress-row">

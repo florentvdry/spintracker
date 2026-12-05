@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import type { Json } from '@/services/ipcService'
 import { useFilterStore } from '@/stores/filterStore'
 import { usePlayersStore } from '@/stores/playersStore'
+import { displayPlayerName } from '@/utils/playerName'
 
 interface Situation {
   id: string
@@ -185,7 +186,7 @@ export default function SituationSelector({ filters, onChange }: SituationSelect
                           {p.name.substring(0, 2).toUpperCase()}
                         </div>
                         <div className="flex flex-col">
-                          <span>{p.name}</span>
+                          <span title={p.name}>{displayPlayerName(p.name)}</span>
                           <span className="text-[10px] text-gray-500 font-normal">{(p.total_hands || 0).toLocaleString()} {t('common.hands')}</span>
                         </div>
                       </div>

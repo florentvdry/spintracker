@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import type { Json } from '@/services/ipcService'
 import { isRealAction, selectCurrentAction, useReplayerStore } from '@/stores/replayerStore'
+import { displayPlayerName } from '@/utils/playerName'
 import Card from './Card'
 import { formatReplayValue, parseBigBlind } from './format'
 
@@ -84,7 +85,7 @@ export default function PlayerSeat({ player, seat }: { player: Json; seat: SeatL
           <span className="position-chip">{positionLabel(player.position)}</span>
           {player.position?.includes('BTN') && <span className="dealer-button">D</span>}
         </div>
-        <div className="player-name" title={player.name}>{player.name}</div>
+        <div className="player-name" title={player.name}>{displayPlayerName(player.name)}</div>
         <div className="stack-line">
           <span className="stack-value">{format(player.currentStack)}</span>
           <span className="stack-unit">{unitLabel}</span>

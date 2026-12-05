@@ -15,6 +15,7 @@ import {
 } from './hudModel'
 import './stats.css'
 
+import { displayPlayerName } from '@/utils/playerName'
 const LOAD_DEBOUNCE_MS = 300
 const OPPONENT_LIMIT = 5000
 
@@ -168,7 +169,7 @@ export default function Stats() {
                 </optgroup>
               )}
               <optgroup label={t('common.players')}>
-                {opponentOptions.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
+                {opponentOptions.map((p) => <option key={p.name} value={p.name}>{displayPlayerName(p.name)}</option>)}
               </optgroup>
             </select>
           </label>

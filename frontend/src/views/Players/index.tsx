@@ -12,6 +12,7 @@ import { useReplayerStore } from '@/stores/replayerStore'
 import { parseCards } from '@/utils/formatters'
 import AliasManagement from './AliasManagement'
 import { logError } from '@/utils/log'
+import { displayPlayerName } from '@/utils/playerName'
 
 const PAGE_SIZE = 50
 const PLAYER_LIMIT = 1000
@@ -242,7 +243,7 @@ export default function Players() {
                           <div className="w-8 h-8 rounded-full bg-dark-300 flex items-center justify-center text-xs font-semibold text-gray-400">
                             {player.name ? player.name.charAt(0).toUpperCase() : '?'}
                           </div>
-                          <span className="text-sm font-medium text-gray-100">{player.name}</span>
+                          <span className="text-sm font-medium text-gray-100" title={player.name}>{displayPlayerName(player.name)}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right"><span className="text-sm text-gray-300">{(player.total_hands || 0).toLocaleString()}</span></td>
@@ -322,11 +323,11 @@ export default function Players() {
                 </div>
                 <div>
                   <h2 className="text-base font-semibold text-gray-100">
-                    {t('players.hands_against')} <span className="text-primary-400">{selectedPlayer.name}</span>
+                    {t('players.hands_against')} <span className="text-primary-400" title={selectedPlayer.name}>{displayPlayerName(selectedPlayer.name)}</span>
                   </h2>
                   <p className="text-xs text-gray-400">
                     {playerHands?.total || 0} {t('players.total_hands')}
-                    {heroName ? <span className="ml-2 text-primary-400">• {t('players.hero_label', { name: heroName })}</span> : <span className="ml-2 text-primary-400">• {t('common.select_hero')}</span>}
+                    {heroName ? <span className="ml-2 text-primary-400">• {t('players.hero_label', { name: displayPlayerName(heroName) })}</span> : <span className="ml-2 text-primary-400">• {t('common.select_hero')}</span>}
                   </p>
                 </div>
               </div>

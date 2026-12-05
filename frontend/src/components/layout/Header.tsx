@@ -14,6 +14,7 @@ import { useNotificationStore } from '@/stores/notificationStore'
 import { useProgressStore } from '@/stores/progressStore'
 import { useUpdateStore } from '@/stores/updateStore'
 import { formatCurrency, formatDate } from '@/utils/formatters'
+import { displayPlayerName } from '@/utils/playerName'
 
 const RECENT_SESSIONS_SHOWN = 5
 const PLAYER_LIST_LIMIT = 500
@@ -163,7 +164,7 @@ export default function Header() {
                 {(filters.heroName || '?').charAt(0).toUpperCase()}
               </span>
               <span className="text-gray-500">{t('common.hero')}</span>
-              <b className="max-w-[160px] truncate font-medium text-gray-200">{filters.heroName || t('header.select_hero')}</b>
+              <b className="max-w-[160px] truncate font-medium text-gray-200">{filters.heroName ? displayPlayerName(filters.heroName) : t('header.select_hero')}</b>
               <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
             </button>
             {heroOpen && (
@@ -208,7 +209,7 @@ export default function Header() {
                         <div className="flex items-center gap-2">
                           <RoomLogo room={p.room} />
                           <div className="flex flex-col">
-                            <span className="font-medium">{p.name}</span>
+                            <span className="font-medium" title={p.name}>{displayPlayerName(p.name)}</span>
                             <span className="text-xs text-gray-500">{p.total_hands} {t('common.hands')}</span>
                           </div>
                         </div>

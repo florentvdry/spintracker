@@ -8,6 +8,7 @@ import { ipcService, type Json } from '@/services/ipcService'
 import { useFilterStore } from '@/stores/filterStore'
 import { useNotificationStore } from '@/stores/notificationStore'
 import { logError } from '@/utils/log'
+import { displayPlayerName } from '@/utils/playerName'
 
 const MIN_SEARCH_LENGTH = 2
 const LARGE_LIST_THRESHOLD = 50
@@ -187,7 +188,7 @@ export default function AliasManagement() {
                   {alias.players.map((p: Json) => (
                     <div key={p.id} className="flex items-center gap-2 bg-dark-400 border border-dark-200 rounded-lg px-2 py-1">
                       <RoomLogo room={p.room} />
-                      <span className="text-xs text-gray-300">{p.name}</span>
+                      <span className="text-xs text-gray-300" title={p.name}>{displayPlayerName(p.name)}</span>
                       <button
                         onClick={() => void mutate(() => ipcService.unlinkPlayerFromAlias(p.id), t('players.aliases.unlinked'), t('players.aliases.unlink_failed'))}
                         className="text-gray-600 hover:text-profit-negative"
@@ -235,7 +236,7 @@ export default function AliasManagement() {
                 <div className="flex items-center gap-3">
                   <RoomLogo room={p.room} />
                   <div className="flex flex-col">
-                    <span className="text-sm font-medium text-gray-200">{p.name}</span>
+                    <span className="text-sm font-medium text-gray-200" title={p.name}>{displayPlayerName(p.name)}</span>
                     <span className="text-[10px] text-gray-500">{p.total_hands} {t('common.hands')}</span>
                   </div>
                 </div>

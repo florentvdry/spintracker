@@ -5,6 +5,7 @@
  */
 
 import type { FigureRef } from './figureHands'
+import { displayPlayerName } from '@/utils/playerName'
 
 // --- Constants
 
@@ -474,7 +475,7 @@ export function buildCellView(grid: HudGrid, cell: HudGridCell, figures: HudFigu
       view.text = content.text
       break
     case 'playerName':
-      view.text = player.name
+      view.text = displayPlayerName(player.name)
       break
     case 'tag':
       view.tagColor = player.tag ? TAG_COLORS[player.tag] : undefined
