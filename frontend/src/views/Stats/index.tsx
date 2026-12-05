@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import clsx from 'clsx'
 import { ipcService, type Json } from '@/services/ipcService'
 import { buyInParam, currentDateRange, useFilterStore } from '@/stores/filterStore'
 import { useReplayerStore } from '@/stores/replayerStore'
 import { useCustomStatsStore } from '@/stores/customStatsStore'
+import { useStatToneStore } from '@/stores/statToneStore'
 import CustomStatsPanel from '../CustomStats/CustomStatsPanel'
 import StatBuilder from '../CustomStats/StatBuilder'
 import type { CustomStat } from '../CustomStats/customStatModel'
@@ -14,8 +15,8 @@ import {
   hudMenuItems, parseBlinds, splitCards,
 } from './hudModel'
 import './stats.css'
-
 import { displayPlayerName } from '@/utils/playerName'
+
 const LOAD_DEBOUNCE_MS = 300
 const OPPONENT_LIMIT = 5000
 
@@ -49,6 +50,7 @@ export default function Stats() {
   const aliases = useFilterStore((s) => s.aliases)
   const fetchAliases = useFilterStore((s) => s.fetchAliases)
   const openSingleHandReplayer = useReplayerStore((s) => s.openSingleHandReplayer)
+  const toneColors = useStatToneStore((s) => s.colors)
 
   const [loading, setLoading] = useState(false)
   const [stats, setStats] = useState<Json | null>(null)
@@ -130,8 +132,15 @@ export default function Stats() {
     if (hand?.id) void openSingleHandReplayer(hand.id, hand.playerName || heroName)
   }
 
+  // The user's colours reach the stylesheet as variables: the tone classes stay in CSS.
+  const toneColorVars = {
+    '--hud-tone-aggro': toneColors.aggro,
+    '--hud-tone-average': toneColors.average,
+    '--hud-tone-passive': toneColors.passive,
+  } as CSSProperties
+
   return (
-    <div className="stats-page">
+    <div className="stats-page" style={toneColorVars}>
       <header className="hero-panel">
         <div className="page-title-block">
           <div>

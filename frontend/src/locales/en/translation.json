@@ -674,6 +674,34 @@
     },
     "maintenance": {
       "title": "Maintenance & Support",
+    "stat_colors": {
+      "title": "Stat colours",
+      "subtitle": "How the Statistics page colours a value compared with its target frequency.",
+      "colors_title": "Colours",
+      "colors_help": "Too aggressive, within the target, too passive.",
+      "tone": {
+        "aggro": "Aggressive",
+        "average": "On target",
+        "passive": "Passive"
+      },
+      "tolerance": "Default tolerance",
+      "tolerance_help": "points around the target still shown as on target",
+      "reset_all": "Restore defaults",
+      "reset_stat": "Restore this stat default",
+      "thresholds_title": "Targets per stat",
+      "thresholds_help": "Leave a field empty to keep the default shown in grey.",
+      "column": {
+        "stat": "Stat",
+        "reading": "Above target means",
+        "target": "Target %",
+        "tolerance": "Tolerance"
+      },
+      "mode": {
+        "aggro": "Aggressive",
+        "passive": "Passive",
+        "neutral": "Not coloured"
+      }
+    },
       "logs": {
         "title": "Application logs",
         "desc": "Open the folder containing log files for technical support",
@@ -779,7 +807,13 @@
     "select_player": "Select a player",
     "alias_suffix": "Alias",
     "occurrences": "Occurrences",
-    "no_occurrences": "No occurrence hand available for this stat."
+    "no_occurrences": "No occurrence hand available for this stat.",
+    "tooltip": {
+      "not_computed": "Not computed: {{reason}}",
+      "occurrences": "Occurrences: {{num}} / {{den}} opportunities.",
+      "hands_available": "{{count}} hands available: click to open the list and replay them.",
+      "baseline": "Approximate GTO Spin target: {{target}}% ± {{tolerance}}. Colours: aggressive, on target, passive (Settings › Stat colours)."
+    }
   },
   "multipliers": {
     "title": "Multipliers",

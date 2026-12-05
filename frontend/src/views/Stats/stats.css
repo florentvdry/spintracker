@@ -423,15 +423,15 @@
 }
 
 .stats-page .hud-aggro {
-  color: #ff7a6b !important;
+  color: var(--hud-tone-aggro) !important;
 }
 
 .stats-page .hud-passive {
-  color: #3fd49a !important;
+  color: var(--hud-tone-passive) !important;
 }
 
 .stats-page .hud-average {
-  color: #34c27a !important;
+  color: var(--hud-tone-average) !important;
 }
 
 .stats-page .spot-popup .hud-mini-title {

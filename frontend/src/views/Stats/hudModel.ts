@@ -1,4 +1,6 @@
 import type { Json } from '@/services/ipcService'
+import i18n from '@/i18n'
+import { DEFAULT_STAT_TONE_SETTINGS, effectiveBaseline, statTone, type StatToneSettings } from '@/utils/statTone'
 import { definitions, hudBaselines, hudDefinitions } from './hudText'
 
 const normalizeHudKey = (label: Json = '') => {
@@ -70,20 +72,16 @@ const inferHudDefinition = (label: Json = '') => {
   return `Frequency ${text}: how often this action occurs in the selected spot.`
 }
 
-export const hudTone = (label: Json, value: Json) => {
+export const hudTone = (label: Json, value: Json, settings: StatToneSettings = DEFAULT_STAT_TONE_SETTINGS) => {
   const n = numericHudValue(value)
   if (n === null) return ''
-  const baseline = hudBaselines[normalizeHudKey(label)]
+  const key = normalizeHudKey(label)
+  const baseline = hudBaselines[key]
   if (!baseline) return ''
-  const tolerance = 5
-  const delta = n - baseline.target
-  if (Math.abs(delta) <= tolerance) return 'hud-average'
-  if (baseline.mode === 'passive') return delta > 0 ? 'hud-passive' : 'hud-aggro'
-  if (baseline.mode === 'aggro') return delta > 0 ? 'hud-aggro' : 'hud-passive'
-  return 'hud-average'
+  return `hud-${statTone(n, key, baseline, settings)}`
 }
 
-export const hudTooltip = (label: Json, value: Json = null) => {
+export const hudTooltip = (label: Json, value: Json = null, settings: StatToneSettings = DEFAULT_STAT_TONE_SETTINGS) => {
   const key = normalizeHudKey(label)
   const definition = hudDefinitions[key] || definitions[key] || inferHudDefinition(label)
   const baseline = hudBaselines[key]
@@ -91,11 +89,12 @@ export const hudTooltip = (label: Json, value: Json = null) => {
   const reason = hudUnavailableReason(value)
   const parts = [definition]
 
-  if (reason) parts.push(`Non calcule: ${reason}`)
-  if (sample && sample.den !== undefined) parts.push(`Occurrences: ${sample.num ?? 0} / ${sample.den ?? 0} opportunites.`)
-  if (sample?.hands?.length) parts.push(`${sample.hands.length} mains disponibles: clique pour ouvrir la liste et lancer le replay.`)
+  if (reason) parts.push(i18n.t('stats.tooltip.not_computed', { reason }))
+  if (sample && sample.den !== undefined) parts.push(i18n.t('stats.tooltip.occurrences', { num: sample.num ?? 0, den: sample.den ?? 0 }))
+  if (sample?.hands?.length) parts.push(i18n.t('stats.tooltip.hands_available', { count: sample.hands.length }))
   if (baseline && numericHudValue(value) !== null) {
-    parts.push(`Baseline GTO Spin approx.: ${baseline.target}% +/- 5%. Rouge = plus aggro, vert = trop passif, orange = dans la moyenne.`)
+    const { target, tolerance } = effectiveBaseline(key, baseline, settings)
+    parts.push(i18n.t('stats.tooltip.baseline', { target, tolerance }))
   }
 
   return parts.join('\n')

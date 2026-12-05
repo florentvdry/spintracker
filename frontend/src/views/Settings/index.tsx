@@ -13,10 +13,11 @@ import { useNotificationStore } from '@/stores/notificationStore'
 import { usePlayersStore } from '@/stores/playersStore'
 import { useUpdateStore } from '@/stores/updateStore'
 import { useLocation } from 'react-router-dom'
-import { AUTO_IMPORT_ANCHOR, RANGES_ANCHOR } from './anchors'
+import { AUTO_IMPORT_ANCHOR, RANGES_ANCHOR, STAT_COLORS_ANCHOR } from './anchors'
 import AutoImportCard from './components/AutoImportCard'
 import RangesSettings from './components/RangesSettings'
 import SettingRow from './components/SettingRow'
+import StatColorsSettings from './components/StatColorsSettings'
 import { logError } from '@/utils/log'
 
 const STATUS_POLL_MS = 30_000
@@ -218,6 +219,10 @@ export default function Settings() {
       <div id={RANGES_ANCHOR}>
         <h2 className="section-label mb-3">{t('ranges.settings.title')}</h2>
         <RangesSettings />
+      </div>
+
+      <div id={STAT_COLORS_ANCHOR}>
+        <StatColorsSettings />
       </div>
 
       <Card title={t('settings.database.multiple.title')} subtitle={t('settings.database.multiple.desc')}>

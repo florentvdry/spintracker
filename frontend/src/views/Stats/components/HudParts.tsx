@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import type { CSSProperties } from 'react'
 import type { Json } from '@/services/ipcService'
+import { useStatToneSettings } from '@/stores/statToneStore'
 import { hasSampleHands, hudTone, hudTooltip, hudValue } from '../hudModel'
 
 /** Opens the list of hands behind a stat value. */
@@ -10,11 +11,12 @@ export type OpenHands = (label: string, value: Json, context: string) => void
 function StatValue({
   label, value, context, className, onOpen,
 }: { label: string; value: Json; context: string; className?: string; onOpen: OpenHands }) {
+  const toneSettings = useStatToneSettings()
   const clickable = hasSampleHands(value)
   return (
     <b
-      className={clsx(className, hudTone(label, value), clickable && 'has-hand-samples')}
-      title={hudTooltip(label, value)}
+      className={clsx(className, hudTone(label, value, toneSettings), clickable && 'has-hand-samples')}
+      title={hudTooltip(label, value, toneSettings)}
       onClick={clickable ? () => onOpen(label, value, context) : undefined}
     >
       {hudValue(value)}
@@ -68,6 +70,7 @@ export function HudStatLine({ row, onOpen }: { row: Json; onOpen: OpenHands }) {
 }
 
 export function HudMatrix({ headers, rows, onOpen }: { headers: string[]; rows: Json[][]; onOpen: OpenHands }) {
+  const toneSettings = useStatToneSettings()
   return (
     <div className="hud-matrix-wrap">
       <table className="hud-matrix">
@@ -85,8 +88,8 @@ export function HudMatrix({ headers, rows, onOpen }: { headers: string[]; rows: 
                 return (
                   <td
                     key={idx}
-                    className={clsx(hudTone(headers[idx], cell), clickable && 'has-hand-samples')}
-                    title={hudTooltip(headers[idx], cell)}
+                    className={clsx(hudTone(headers[idx], cell, toneSettings), clickable && 'has-hand-samples')}
+                    title={hudTooltip(headers[idx], cell, toneSettings)}
                     onClick={clickable ? () => onOpen(headers[idx], cell, String(r[0])) : undefined}
                   >
                     {hudValue(cell)}

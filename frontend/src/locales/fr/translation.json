@@ -728,6 +728,34 @@
     },
     "maintenance": {
       "title": "Maintenance & Support",
+    "stat_colors": {
+      "title": "Couleurs des stats",
+      "subtitle": "Comment la page Statistiques colore une valeur par rapport à sa fréquence cible.",
+      "colors_title": "Couleurs",
+      "colors_help": "Trop agressif, dans la cible, trop passif.",
+      "tone": {
+        "aggro": "Agressif",
+        "average": "Dans la cible",
+        "passive": "Passif"
+      },
+      "tolerance": "Tolérance par défaut",
+      "tolerance_help": "points autour de la cible encore considérés dans la cible",
+      "reset_all": "Rétablir les valeurs par défaut",
+      "reset_stat": "Rétablir la valeur par défaut de cette stat",
+      "thresholds_title": "Cibles par stat",
+      "thresholds_help": "Laisse un champ vide pour garder la valeur par défaut affichée en gris.",
+      "column": {
+        "stat": "Stat",
+        "reading": "Au-dessus de la cible",
+        "target": "Cible %",
+        "tolerance": "Tolérance"
+      },
+      "mode": {
+        "aggro": "Agressif",
+        "passive": "Passif",
+        "neutral": "Non coloré"
+      }
+    },
       "logs": {
         "title": "Logs de l'application",
         "desc": "Ouvrir le dossier contenant les fichiers de log pour le support technique",
@@ -779,7 +807,13 @@
     "select_player": "Sélectionner un joueur",
     "alias_suffix": "Alias",
     "occurrences": "Occurrences",
-    "no_occurrences": "Aucune main d'occurrence disponible pour cette stat."
+    "no_occurrences": "Aucune main d'occurrence disponible pour cette stat.",
+    "tooltip": {
+      "not_computed": "Non calculé : {{reason}}",
+      "occurrences": "Occurrences : {{num}} / {{den}} opportunités.",
+      "hands_available": "{{count}} mains disponibles : clique pour ouvrir la liste et les rejouer.",
+      "baseline": "Cible GTO Spin approx. : {{target}} % ± {{tolerance}}. Couleurs : agressif, dans la cible, passif (Réglages › Couleurs des stats)."
+    }
   },
   "multipliers": {
     "title": "Multiplicateurs",
