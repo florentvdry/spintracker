@@ -850,7 +850,22 @@
     "folded": "Folded",
     "display_mode": "Display mode",
     "speed": "Speed",
-    "options": "Options"
+    "options": "Options",
+    "bubble": {
+      "fold": "Fold",
+      "check": "Check",
+      "call": "Call",
+      "call_amount": "Call {{amount}}",
+      "bet": "Bet",
+      "bet_amount": "Bet {{amount}}",
+      "raise": "Raise",
+      "raise_amount": "Raise to {{amount}}",
+      "allin": "All-in",
+      "allin_amount": "All-in {{amount}}",
+      "show": "Shows",
+      "win": "Wins",
+      "win_amount": "Wins {{amount}}"
+    }
   },
   "customStats": {
     "new": "New custom stat",

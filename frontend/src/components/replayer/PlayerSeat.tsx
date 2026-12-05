@@ -1,7 +1,9 @@
 import clsx from 'clsx'
+import { useTranslation } from 'react-i18next'
 import type { Json } from '@/services/ipcService'
 import { isRealAction, selectCurrentAction, useReplayerStore } from '@/stores/replayerStore'
 import { displayPlayerName } from '@/utils/playerName'
+import { actionBubbleLabel } from '@/utils/replayerActionLabel'
 import Card from './Card'
 import { formatReplayValue, parseBigBlind } from './format'
 
@@ -23,7 +25,6 @@ const ACTION_COLOR_CLASS: Record<string, string> = {
   PostSB: 'action-blind',
   PostBB: 'action-blind',
 }
-const AMOUNT_ACTIONS = ['Bet', 'Raise', 'Call', 'AllIn']
 const CARD_DEAL_STAGGER_MS = 150
 
 function positionLabel(position: string | undefined): string {
@@ -35,6 +36,7 @@ function positionLabel(position: string | undefined): string {
 }
 
 export default function PlayerSeat({ player, seat }: { player: Json; seat: SeatLayout }) {
+  const { t } = useTranslation()
   const viewMode = useReplayerStore((s) => s.viewMode)
   const showFoldedPlayers = useReplayerStore((s) => s.showFoldedPlayers)
   const blinds = useReplayerStore((s) => s.handData?.blinds)
@@ -43,18 +45,15 @@ export default function PlayerSeat({ player, seat }: { player: Json; seat: SeatL
   const bbValue = parseBigBlind(blinds)
   const format = (value: number) => formatReplayValue(value, viewMode, bbValue)
   const unitLabel = viewMode === 'bb' ? 'bb' : 'chips'
+  // Seats show their unit beside the stack; the bubble has no such column, so it carries the unit itself.
+  const formatBubbleAmount = (value: number) => (viewMode === 'bb' && bbValue > 0 ? `${format(value)} BB` : format(value))
 
   const cards: string[] = player.cards ? String(player.cards).match(/.{1,2}/g) || [] : []
   const showCards = player.isHero || player.showCards
   const cardsToShow = player.isFolded ? [] : cards
 
-  let actionText: string | null = null
-  if (action && action.playerName === player.name && isRealAction(action)) {
-    actionText =
-      viewMode === 'bb' && bbValue > 0 && action.amount > 0 && AMOUNT_ACTIONS.includes(action.type)
-        ? action.description.replace(/\d+/, format(action.amount))
-        : action.description
-  }
+  const actionText =
+    action && action.playerName === player.name && isRealAction(action) ? actionBubbleLabel(action, formatBubbleAmount, t) : null
   const actionColor = action && action.playerName === player.name ? ACTION_COLOR_CLASS[action.type] ?? '' : ''
 
   return (
