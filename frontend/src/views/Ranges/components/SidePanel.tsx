@@ -84,6 +84,7 @@ interface ScenarioCardProps {
 /** "Scénario": the definition of the selected scenario. */
 export function ScenarioCard({ spot, scenarioId, onEdit, onAddDepth, onRemoveDepth, onSelectDepth }: ScenarioCardProps) {
   const { t } = useTranslation()
+  const depthRule = useUserRangesStore((s) => s.settings.depthRule)
   const entries: [string, ReactNode][] = [
     [t('ranges.scenarioCard.format'), t(`ranges.format.${spot.format}`)],
     [t('ranges.scenarioCard.position'), spot.heroPosition],
@@ -111,6 +112,8 @@ export function ScenarioCard({ spot, scenarioId, onEdit, onAddDepth, onRemoveDep
         <button className="rounded-md bg-dark-300 px-1.5 py-0.5 text-[11px] text-gray-400 hover:text-gray-100" aria-label={t('ranges.scenarioCard.addDepth')} onClick={onAddDepth}>
           +
         </button>
+        {/* Users expected ranges to cover a span of stacks: say which depth a hand in between uses. */}
+        <span className="block w-full text-xs text-gray-500">{t(`ranges.scenarioCard.depthHint.${depthRule}`)}</span>
       </span>,
     ],
     [t('ranges.scenarioCard.quiz'), spot.studyOnly ? <span className="text-deviation">{t('ranges.tree.studyOnly')}</span> : t('ranges.scenarioCard.included')],

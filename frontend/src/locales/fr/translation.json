@@ -728,13 +728,6 @@
     "stats": {
       "title": "Gestion des Statistiques"
     },
-    "about": {
-      "title": "À propos",
-      "description": "Application de suivi et d'analyse pour le poker Spin & Go - Développée par Nelfrot",
-      "check_updates": "Vérifier les mises à jour"
-    },
-    "maintenance": {
-      "title": "Maintenance & Support",
     "stat_colors": {
       "title": "Couleurs des stats",
       "subtitle": "Comment la page Statistiques colore une valeur par rapport à sa fréquence cible.",
@@ -763,6 +756,13 @@
         "neutral": "Non coloré"
       }
     },
+    "about": {
+      "title": "À propos",
+      "description": "Application de suivi et d'analyse pour le poker Spin & Go - Développée par Nelfrot",
+      "check_updates": "Vérifier les mises à jour"
+    },
+    "maintenance": {
+      "title": "Maintenance & Support",
       "logs": {
         "title": "Logs de l'application",
         "desc": "Ouvrir le dossier contenant les fichiers de log pour le support technique",
@@ -1154,7 +1154,11 @@
       "quiz": "Quiz",
       "included": "inclus",
       "modify": "Modifier",
-      "removeDepth": "Retirer cette profondeur"
+      "removeDepth": "Retirer cette profondeur",
+      "depthHint": {
+        "nearest": "Une main utilise la range de la profondeur la plus proche (19 bb → 20 bb). Règle dans Réglages › Ranges.",
+        "below": "Une main utilise la range de la profondeur juste en dessous (19 bb → 15 bb). Règle dans Réglages › Ranges."
+      }
     },
     "overview": {
       "title": "Tes ranges en un coup d'œil",

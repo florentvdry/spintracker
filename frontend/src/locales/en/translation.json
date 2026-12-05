@@ -674,13 +674,6 @@
     "stats": {
       "title": "Statistics Management"
     },
-    "about": {
-      "title": "About",
-      "description": "Spin & Go tracking and analysis application - Developed by Nelfrot",
-      "check_updates": "Check for updates"
-    },
-    "maintenance": {
-      "title": "Maintenance & Support",
     "stat_colors": {
       "title": "Stat colours",
       "subtitle": "How the Statistics page colours a value compared with its target frequency.",
@@ -709,6 +702,13 @@
         "neutral": "Not coloured"
       }
     },
+    "about": {
+      "title": "About",
+      "description": "Spin & Go tracking and analysis application - Developed by Nelfrot",
+      "check_updates": "Check for updates"
+    },
+    "maintenance": {
+      "title": "Maintenance & Support",
       "logs": {
         "title": "Application logs",
         "desc": "Open the folder containing log files for technical support",
@@ -1154,7 +1154,11 @@
       "quiz": "Quiz",
       "included": "included",
       "modify": "Edit",
-      "removeDepth": "Remove this depth"
+      "removeDepth": "Remove this depth",
+      "depthHint": {
+        "nearest": "A hand uses the range of the closest depth (19 bb → 20 bb). Rule set in Settings › Ranges.",
+        "below": "A hand uses the range of the depth just below (19 bb → 15 bb). Rule set in Settings › Ranges."
+      }
     },
     "overview": {
       "title": "Your ranges at a glance",
