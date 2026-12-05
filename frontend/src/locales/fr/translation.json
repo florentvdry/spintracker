@@ -608,6 +608,13 @@
     "cev": "CEV",
     "heads_up": "Heads-Up",
     "three_way": "3-Way",
+    "settings": "Réglages du graphique",
+    "axis": {
+      "title": "Axe horizontal",
+      "date": "Date",
+      "tournaments": "Tournois",
+      "tournament_point": "Tournoi n°{{number}} · {{date}}"
+    },
     "positions": {
       "all": "Toutes les positions",
       "HU_SB": "HU SB",

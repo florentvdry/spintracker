@@ -176,9 +176,39 @@ fn winrate_chart_matches_the_former_backend() {
         },
     )
     .unwrap();
-    assert_same("chart_husb_day3.json", Value::Array(heads_up));
+    assert_same("chart_husb_day3.json", without_tournament_number(heads_up));
     let big_blind = stats::winrate_chart(&conn, &ChartQuery { position: Some("3W_BB".into()), ..Default::default() }).unwrap();
-    assert_same("chart_3wbb.json", Value::Array(big_blind));
+    assert_same("chart_3wbb.json", without_tournament_number(big_blind));
+}
+
+/// The tournament number was added after the former backend: it has no counterpart in the golden files.
+fn without_tournament_number(points: Vec<Value>) -> Value {
+    Value::Array(
+        points
+            .into_iter()
+            .map(|mut p| {
+                p.as_object_mut().unwrap().remove("tournament");
+                p
+            })
+            .collect(),
+    )
+}
+
+#[test]
+fn winrate_chart_numbers_tournaments_in_play_order() {
+    let conn = database().conn().unwrap();
+    let points = stats::winrate_chart(&conn, &ChartQuery::default()).unwrap();
+    let numbers: Vec<u64> = points.iter().map(|p| p["tournament"].as_u64().unwrap()).collect();
+    assert_eq!(numbers.first(), Some(&1));
+    // Tables overlap, so hands of several tournaments interleave; a new number still only
+    // appears once every smaller one has.
+    let mut highest = 0;
+    for &n in &numbers {
+        assert!(n <= highest + 1, "tournament {n} appears before {}", highest + 1);
+        highest = highest.max(n);
+    }
+    let dashboard = stats::dashboard_stats(&conn, &StatsQuery::default()).unwrap();
+    assert_eq!(Some(highest), dashboard["total_tournaments"].as_u64());
 }
 
 /// Same reduction as the golden file: sample hands become "id|player" (top level) or a count.

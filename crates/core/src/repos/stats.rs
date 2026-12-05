@@ -829,16 +829,22 @@ pub fn winrate_chart(conn: &Connection, q: &ChartQuery) -> Result<Vec<Value>> {
         .collect();
 
     let mut cumulative_euro = 0.0;
+    // Rank of each tournament in play order, so the chart can plot results per tournament.
+    let tournament_number: HashMap<&str, usize> = games.iter().enumerate().map(|(i, &game)| (game, i + 1)).collect();
+    // A hand without a tournament id stays with the tournament of the hand before it.
+    let mut current_tournament = 0;
     Ok(hands
         .iter()
         .enumerate()
         .map(|(i, h)| {
             if let Some(id) = h.game_id.as_deref().filter(|id| !id.is_empty()) {
+                current_tournament = tournament_number[id];
                 if last_hand_of.get(id) == Some(&i) {
                     cumulative_euro += euro_of_game[id];
                 }
             }
             json!({
+                "tournament": current_tournament,
                 "date": h.date,
                 "profit": h.cumulative_profit,
                 "cumulative": h.cumulative_ev,

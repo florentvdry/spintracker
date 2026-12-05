@@ -6,22 +6,16 @@ import { GripHorizontal } from 'lucide-react'
 import { useBrushChart } from '@/hooks/useBrushChart'
 import { ipcService, type Json } from '@/services/ipcService'
 import { useAppStore } from '@/stores/appStore'
+import { useChartPrefsStore } from '@/stores/chartPrefsStore'
 import { buyInParam, currentDateRange, useFilterStore } from '@/stores/filterStore'
+import { perTournament, type ChartLineKey, type ChartPoint } from '@/utils/chartPoints'
 import { logError } from '@/utils/log'
 import LoadingOverlay from '@/components/ui/LoadingOverlay'
+import ChartSettingsMenu from './ChartSettingsMenu'
 import PositionStat from './PositionStat'
 
 type ChartMode = 'chips' | 'euro'
-type LineKey = 'chipsWon' | 'netExpected' | 'wonWithShowdown' | 'wonWithoutShowdown' | 'euroProfit'
-
-interface Point {
-  label: string
-  chipsWon: number
-  netExpected: number
-  wonWithShowdown: number
-  wonWithoutShowdown: number
-  euroProfit: number
-}
+type LineKey = ChartLineKey
 
 const LINE_COLORS: Record<LineKey, string> = {
   chipsWon: '#3fd49a',
@@ -37,10 +31,11 @@ const STATS_BOX_MIN_WIDTH = 250
 const STATS_BOX_MIN_HEIGHT = 150
 const STATS_BOX_START = { x: 80, y: 280 }
 
-function toPoints(raw: Json): Point[] {
+function toPoints(raw: Json): ChartPoint[] {
   if (Array.isArray(raw)) {
     return raw.map((item, index) => ({
       label: item.date || `#${index + 1}`,
+      tournament: Number(item.tournament) || 0,
       chipsWon: item.profit ?? item.realWin ?? 0,
       netExpected: item.cumulative ?? item.theoricalWin ?? 0,
       wonWithShowdown: item.chips_won_showdown ?? item.chipsWonShowdown ?? 0,
@@ -52,6 +47,7 @@ function toPoints(raw: Json): Point[] {
     const { labels, realWin, theoricalWin, wonWithShowdown, wonWithoutShowdown, euroProfit } = raw
     return labels.map((label: string, i: number) => ({
       label,
+      tournament: 0,
       chipsWon: realWin?.[i] || 0,
       netExpected: theoricalWin?.[i] || 0,
       wonWithShowdown: wonWithShowdown?.[i] || 0,
@@ -81,7 +77,9 @@ export default function WinrateChart() {
   const [boxPosition, setBoxPosition] = useState(STATS_BOX_START)
   const [chartMode, setChartMode] = useState<ChartMode>('chips')
   const [isLoading, setIsLoading] = useState(true)
-  const [data, setData] = useState<Point[]>([])
+  const [data, setData] = useState<ChartPoint[]>([])
+  const xAxis = useChartPrefsStore((s) => s.xAxis)
+  const shown = useMemo(() => (xAxis === 'tournaments' ? perTournament(data) : data), [data, xAxis])
   const [visible, setVisible] = useState<Record<LineKey, boolean>>({
     chipsWon: true, netExpected: true, wonWithShowdown: true, wonWithoutShowdown: true, euroProfit: true,
   })
@@ -132,7 +130,7 @@ export default function WinrateChart() {
       .map((key) => ({
         name: labels[key],
         type: 'line' as const,
-        data: data.map((d) => d[key]),
+        data: shown.map((d) => d[key]),
         itemStyle: { color: LINE_COLORS[key] },
         showSymbol: false,
         lineStyle: { width: chartMode === 'euro' ? 3 : 2 },
@@ -158,7 +156,12 @@ export default function WinrateChart() {
         textStyle: { color: '#a7aab3' },
         formatter: (params) => {
           const items = Array.isArray(params) ? params : [params]
-          let html = `<div class="font-mono text-xs text-gray-300 mb-1">${(items[0] as unknown as { axisValueLabel: string }).axisValueLabel}</div>`
+          const first = items[0] as unknown as { axisValueLabel: string; dataIndex: number }
+          const hovered = shown[first.dataIndex]
+          const header = xAxis === 'tournaments' && hovered
+            ? t('charts.axis.tournament_point', { number: hovered.tournament, date: hovered.label })
+            : first.axisValueLabel
+          let html = `<div class="font-mono text-xs text-gray-300 mb-1">${header}</div>`
           for (const item of items) {
             const value = Number(item.value)
             const sign = value >= 0 ? '+' : ''
@@ -186,7 +189,7 @@ export default function WinrateChart() {
       grid: { top: 30, right: 10, bottom: 20, left: 50, containLabel: true },
       xAxis: {
         type: 'category',
-        data: data.map((d) => d.label),
+        data: shown.map((d) => (xAxis === 'tournaments' ? String(d.tournament) : d.label)),
         boundaryGap: false,
         axisLine: { lineStyle: { color: '#3a4150' } },
         axisLabel: { color: '#a7aab3', showMaxLabel: true },
@@ -201,7 +204,7 @@ export default function WinrateChart() {
       },
       series,
     }
-  }, [chartMode, data, labels, visible])
+  }, [chartMode, shown, labels, visible, xAxis, t])
 
   const hasData = !isLoading && data.length > 0
   useBrushChart(containerRef, hasData, option)
@@ -328,6 +331,9 @@ export default function WinrateChart() {
             </div>
           </div>
         )}
+      </div>
+      <div className="flex justify-end mt-2">
+        <ChartSettingsMenu />
       </div>
     </div>
   )
