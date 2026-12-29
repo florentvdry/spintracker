@@ -133,11 +133,10 @@ export default function ScenarioTree(props: ScenarioTreeProps) {
                     className={clsx('relative ml-4 rounded-lg border px-2.5 py-1.5 text-left', selected ? 'bg-primary-500/10 border-primary-500' : 'bg-transparent border-transparent hover:bg-dark-300')}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <button className="min-w-0 flex-1 text-left text-[13px] text-gray-100" onClick={() => props.onSelect(spot.id)}>
+                      <button className="min-w-0 flex-1 truncate text-left text-[13px] text-gray-100" title={shortName(spot)} onClick={() => props.onSelect(spot.id)}>
                         {shortName(spot)}
                         {spot.studyOnly && <span className="ml-1.5 text-[11px] text-deviation">{t('ranges.tree.studyOnly')}</span>}
                       </button>
-                      {!selected && <span className="font-mono text-[11px] text-gray-500">{spot.scenarios.map((s) => formatDepth(s.stackBb)).join(' · ')}</span>}
                       <button
                         className="btn-icon p-1"
                         aria-label={t('ranges.tree.menu.open')}
@@ -150,6 +149,11 @@ export default function ScenarioTree(props: ScenarioTreeProps) {
                         <MoreHorizontal className="w-4 h-4" />
                       </button>
                     </div>
+                    {!selected && spot.scenarios.length > 0 && (
+                      <div className="mt-0.5 truncate font-mono text-[11px] text-gray-500" title={spot.scenarios.map((s) => formatDepth(s.stackBb)).join(' · ')}>
+                        {spot.scenarios.map((s) => formatDepth(s.stackBb)).join(' · ')}
+                      </div>
+                    )}
                     {selected && (
                       <div className="flex flex-wrap gap-1 mt-1.5">
                         {spot.scenarios.map((scenario) => (
