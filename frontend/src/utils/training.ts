@@ -112,6 +112,31 @@ export function seatLabel(position: string, opponent: 'any' | 'reg', isHero: boo
   return !isHero && opponent === 'reg' ? `${position} · Reg` : position
 }
 
+/** Action order at a table, from the first to act to the last: SB, BB, then
+ *  the button (3max), or the button first heads-up. Positions outside the
+ *  format keep their incoming order, after the known ones. */
+const ACTION_ORDER: Record<string, string[]> = {
+  hu: ['BTN', 'SB', 'BB'],
+  '3max': ['SB', 'BB', 'BTN'],
+}
+
+/** The opponents around the hero, in screen order: the seat that acts before
+ *  the hero sits on their right, the seat that acts after on their left.
+ *  Equal ranks keep the incoming seat order, so a heads-up table keeps the
+ *  layout it was drawn with. The hero is not included. */
+export function tableOrder(seats: readonly QuizSeat[], format: string): QuizSeat[] {
+  const order = ACTION_ORDER[format] ?? ACTION_ORDER['3max']
+  const opponents = seats.filter((s) => !s.isHero)
+  const rank = (seat: QuizSeat, index: number): [number, number] => {
+    const position = order.indexOf(seat.position)
+    return [position === -1 ? order.length + index : position, index]
+  }
+  return opponents
+    .map((seat, index) => ({ seat, key: rank(seat, index) }))
+    .sort((a, b) => b.key[0] - a.key[0] || a.key[1] - b.key[1])
+    .map(({ seat }) => seat)
+}
+
 /** Whether a call in front of the hero is a limp (nobody raised before it). */
 export function isLimp(seats: readonly QuizSeat[], seat: QuizSeat): boolean {
   const index = seats.indexOf(seat)

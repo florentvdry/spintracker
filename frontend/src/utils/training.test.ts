@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { choiceForKey, isLimp, needsResponse, responseForKey, responseOptions, score, seatLabel, wrongPart, type QuizChoice, type QuizSeat, type QuizVerdict } from './training'
+import { choiceForKey, isLimp, needsResponse, responseForKey, responseOptions, score, seatLabel, tableOrder, wrongPart, type QuizChoice, type QuizSeat, type QuizVerdict } from './training'
 
 const choice = (actionId: number, response: QuizChoice['response'] = 'none'): QuizChoice => ({ actionId, label: `A${actionId}`, color: '#5b8def', immediate: 'raise', response })
 
@@ -61,6 +61,27 @@ describe('the session and the table', () => {
     expect(seatLabel('SB', 'reg', false)).toBe('SB · Reg')
     expect(seatLabel('BB', 'reg', true)).toBe('BB')
     expect(seatLabel('SB', 'any', false)).toBe('SB')
+  })
+
+  it('sits the opponents around the hero in action order', () => {
+    const seat = (position: string, isHero = false): QuizSeat => ({ position, isHero, stackBb: 20, action: null, betBb: 0 })
+    // 3max, hero SB: BB acts next so BB sits on the hero's left (screen right),
+    // BTN acts before so BTN sits on their right (screen left).
+    const sbHero = [seat('BTN'), seat('SB', true), seat('BB')]
+    expect(tableOrder(sbHero, '3max').map((s) => s.position)).toEqual(['BTN', 'BB'])
+    // 3max, hero BB: BTN acts before so BTN sits on the hero's right (screen left),
+    // SB acts next so SB sits on their left (screen right).
+    const bbHero = [seat('BTN'), seat('SB'), seat('BB', true)]
+    expect(tableOrder(bbHero, '3max').map((s) => s.position)).toEqual(['BTN', 'SB'])
+    // Heads-up, hero SB: the button acts first, so the BB sits on the hero's right.
+    const huSb = [seat('SB', true), seat('BB')]
+    expect(tableOrder(huSb, 'hu').map((s) => s.position)).toEqual(['BB'])
+    // Heads-up, hero BTN: the SB acts next, so the SB sits on the hero's left.
+    const huBtn = [seat('BTN', true), seat('SB')]
+    expect(tableOrder(huBtn, 'hu').map((s) => s.position)).toEqual(['SB'])
+    // The hero is never in the table order.
+    const btnHero = [seat('BTN', true), seat('SB'), seat('BB')]
+    expect(tableOrder(btnHero, '3max').map((s) => s.position)).toEqual(['BB', 'SB'])
   })
 
   it('tells a limp from a call', () => {
