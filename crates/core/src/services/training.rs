@@ -289,12 +289,12 @@ fn deviation_question(conn: &Connection, request: &QuestionRequest, palette: &Pa
         return Ok(None);
     }
     let offset = rng.below(total as usize) as i64;
-    let row: (String, i64, String, Option<String>) = conn.query_row(
-        &format!("SELECT c.hand_id, c.scenario_id, c.hand_class, c.cards FROM hand_range_checks c WHERE {filter} ORDER BY c.played_at DESC LIMIT 1 OFFSET {offset}"),
+    let row: (String, i64, String) = conn.query_row(
+        &format!("SELECT c.hand_id, c.scenario_id, c.hand_class FROM hand_range_checks c WHERE {filter} ORDER BY c.played_at DESC LIMIT 1 OFFSET {offset}"),
         &params[..],
-        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )?;
-    let (hand_id, scenario_id, hand_class, raw_cards) = row;
+    let (hand_id, scenario_id, hand_class) = row;
     let info = scenario_info(conn, scenario_id)?.ok_or(RangeError::NotFound)?;
     let hands = range_of(conn, scenario_id)?;
 
@@ -317,7 +317,9 @@ fn deviation_question(conn: &Connection, request: &QuestionRequest, palette: &Pa
         }
         None => build_table(&info.format, &info.hero_position, &actions_of_line(&info.line, &info.line_sizes), &HashMap::new(), info.stack_bb),
     };
-    let cards = raw_cards.map(|c| c.split_whitespace().map(str::to_string).collect::<Vec<_>>()).filter(|c| c.len() == 2).map(|c| [c[0].clone(), c[1].clone()]).unwrap_or_else(|| cards_of(&hand_class, rng));
+    // The cards shown are always drawn from the hand class being judged, so the
+    // question never shows cards that contradict the range on screen.
+    let cards = cards_of(&hand_class, rng);
     Ok(Some(question_json(&info, &hands, palette, &hand_class, cards, &table, "deviation", Some(&hand_id))))
 }
 
@@ -476,6 +478,35 @@ mod tests {
         assert_eq!((review["handClass"].clone(), review["source"].clone()), (json!("AKo"), json!("review")), "the missed hand is the first card due tomorrow");
         assert_eq!(conn.query_row("SELECT COUNT(*) FROM training_attempts WHERE correct = 0", [], |r| r.get::<_, i64>(0)).unwrap(), 2);
         assert!(right["borderline"].as_bool().unwrap(), "AKo has neighbours on another action");
+    }
+
+    #[test]
+    fn a_deviation_question_shows_cards_that_match_its_hand_class() {
+        let mut conn = db();
+        let (_, scenario) = spot(&mut conn, false, "btn:fold,sb:call", "BB");
+        let (iso, _) = iso_and_check(&mut conn);
+        save_hands(&mut conn, scenario, &BTreeMap::from([("AKo".to_string(), iso)])).unwrap();
+        let positions = [("Btn", "BTN", None), ("Sb", "SB", None), ("Hero", "BB", None::<&str>)];
+        // The stored cards normalise to a class other than the one judged: the
+        // question must still show cards of the class on screen.
+        conn.execute(
+            "INSERT INTO hands (id, room, date_time, blinds, player_count, preflop_action) VALUES ('dev', 'Winamax', '2026-11-10 20:00:00', '10/20', 3, 'Btn: Folds\nSb: Calls 10\nHero: Checks')",
+            [],
+        )
+        .unwrap();
+        for (name, position, _) in positions {
+            let held = (name == "Hero").then_some("Qh 7c");
+            conn.execute("INSERT INTO player_hands (hand_id, player_name, position, cards, stack, net_profit) VALUES ('dev', ?1, ?2, ?3, 220, 0)", params![name, position, held]).unwrap();
+        }
+        conn.execute("INSERT INTO players (name) VALUES ('Hero')", []).unwrap();
+        ensure_computed(&mut conn, "Hero").unwrap();
+        let request = QuestionRequest { source: "deviation".into(), hero_name: Some("Hero".into()), ..Default::default() };
+        let question = next_question(&conn, &QuestionRequest { seed: 3, ..request }).unwrap().unwrap();
+        assert_eq!(question["handClass"], "Q7o", "the stored cards are normalised to their own class");
+        let cards: Vec<&str> = question["cards"].as_array().unwrap().iter().map(|c| c.as_str().unwrap()).collect();
+        assert_eq!(cards.len(), 2);
+        let ranks: Vec<&str> = cards.iter().map(|c| &c[..1]).collect();
+        assert!(ranks.contains(&"Q") && ranks.contains(&"7"), "the shown cards are the ones of the hand class, got {cards:?}");
     }
 
     #[test]
