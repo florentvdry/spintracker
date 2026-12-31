@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import clsx from 'clsx'
 import type { CSSProperties } from 'react'
 import { formatNumber } from '@/utils/ranges'
-import { isLimp, seatLabel, type QuizQuestion, type QuizSeat } from '@/utils/training'
+import { isLimp, seatLabel, tableOrder, type QuizQuestion, type QuizSeat } from '@/utils/training'
 import Card from '@/components/replayer/Card'
 import './quizTable.css'
 
@@ -45,11 +45,16 @@ const TIMING = {
 
 /** Where a seat's bet sits on the felt, below the seat (percentages of the
  *  table container) — the same spot the chips take off from to fly to the pot.
+ *  Keyed by position so a seat's blind and its action bet share one spot:
+ *  the two piles replace each other instead of stacking on the same felt.
  *  Kept away from the seat frames so the chip pile is never hidden. */
-const BET_SPOT = [
-  { x: 22, y: 32 },
-  { x: 78, y: 32 },
-]
+const BET_SPOTS: Record<string, { x: number; y: number }> = {
+  BTN: { x: 22, y: 32 },
+  SB: { x: 78, y: 32 },
+  BB: { x: 78, y: 46 },
+}
+/** Fallback for any position the layout does not know. */
+const BET_SPOT_FALLBACK = { x: 50, y: 40 }
 const BET_SPOT_HERO = { x: 50, y: 74 }
 
 function betDigits(bet: number): number {
@@ -393,21 +398,16 @@ function OpponentSeat({
 export default function QuizTable({ question }: { question: QuizQuestion }) {
   const { t } = useTranslation()
   const language = useLanguage()
-  const opponents = question.table.seats.filter((s) => !s.isHero)
+  const opponents = tableOrder(question.table.seats, question.format)
   const hero = question.table.seats.find((s) => s.isHero)
 
-  // Where each bet sits on the felt: opponents left/right, hero at the bottom.
+  // Where each bet sits on the felt: keyed by position, so a seat's blind and
+  // its action bet share one spot and the piles never stack on each other.
   // The bet chip takes off from this spot towards the pot.
   const betSpots = useMemo(() => {
     const spots = new Map<string, { x: number; y: number }>()
-    let opponentSlot = 0
     for (const seat of question.table.seats) {
-      if (seat.isHero) {
-        spots.set(seat.position, BET_SPOT_HERO)
-      } else {
-        spots.set(seat.position, BET_SPOT[Math.min(opponentSlot, BET_SPOT.length - 1)])
-        opponentSlot += 1
-      }
+      spots.set(seat.position, seat.isHero ? BET_SPOT_HERO : BET_SPOTS[seat.position] ?? BET_SPOT_FALLBACK)
     }
     return spots
   }, [question.table.seats])
@@ -505,7 +505,7 @@ export default function QuizTable({ question }: { question: QuizQuestion }) {
         const align = seat.isHero ? 'center' : spot.x < 50 ? 'left' : 'right'
         return (
           <div
-            key={`blind-${seat.position}`}
+            key={`blind-${handId.current}-${seat.position}`}
             className="pointer-events-none absolute z-10"
             style={{ left: `${spot.x}%`, top: `${spot.y}%`, translate: '-50% 0' }}
           >
